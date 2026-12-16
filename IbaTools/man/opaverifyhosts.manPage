@@ -1,115 +1,202 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaverifyhosts 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaverifyhosts
-
-
-.PP
-Verifies basic node configuration and performance by running FF\(ulHOSTVERIFY\(ulDIR/hostverify.sh on all specified hosts.
-.PP
-
-.B NOTE:
-Prior to using opaverifyhosts, copy the sample file /usr/share/opa/samples/hostverify.sh to FF\(ulHOSTVERIFY\(ulDIR and edit it to set the appropriate configuration and performance expectations and select which tests to run by default. On the first run for a given node, use the -c option so that hostverify.sh gets copied to each node.
-
-.PP
-FF\(ulHOSTVERIFY\(ulDIR defines both the location of hostverify.sh and the destination of the hostverify.res output file. FF\(ulHOSTVERIFY\(ulDIR is configured in the /etc/opa/opafastfabric.conf file.
-.PP
-A summary of results is appended to the FF\(ulRESULT\(ulDIR/verifyhosts.res file. A punchlist of failures is also appended to the FF\(ulRESULT\(ulDIR/punchlist.csv file. Only failures are shown on stdout.
-
-.SH Syntax
-opaverifyhosts [-kc] [-f  \fIhostfile\fR] [-u  \fIupload\(ulfile\fR] [-d  \fIupload\(uldir\fR]
+'\" t
+.\"     Title: opaverifyhosts
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAVERIFYHOSTS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaverifyhosts \- \fB(OPA100 only) \fRVerifies basic node configuration and performance by running FF_HOSTVERIFY_DIR/hostverify\&.sh on all specified hosts\&.
+.SH "SYNTAX"
+.HP \w'\fBopaverifyhosts\fR\ 'u
+\fBopaverifyhosts\fR [\-kc] [\-f\ \fIhostfile\fR] [\-u\ \fIupload_file\fR] [d\ \fIupload_dir\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-T\ \fItimelimit\fR] [\-F\ \fIfilename\fR] [\fItest\fR...]
+.SH "DESCRIPTION"
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-
-[-h  \fIhosts\fR] [-T  \fItimelimit\fR] [-F  \fIfilename\fR] [ \fItest\fR ...]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--k
-
-At start and end of verification, kills any existing hostverify or xhpl jobs on the hosts.
-
-.TP 10
--c
-
-Copies hostverify.sh to hosts first, useful if you have edited it.
-
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster.
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-Default is /etc/opa/hosts.
-
-.TP 10
--h \fIhosts\fR
-
-Specifies the list of hosts to ping.
-
-.TP 10
--u \fIupload\(ulfile\fR
-
-Specifies the filename to upload hostverify.res to after verification to allow backup and review of the detailed results for each node. The default upload destination file is hostverify.res. If -u \[aq]\[aq] is specified, no upload occurs.
-
-.TP 10
--d \fIupload\(uldir\fR
-
-Specifies the directory to upload result from each host to. Default is uploads.
-
-.TP 10
--T \fItimelimit\fR
-
-Specifies the time limit in seconds for host to complete tests. Default is 300 seconds (5 minutes).
-
-.TP 10
--F \fIfilename\fR
-
-Specifies the filename of hostverify script to use. Default is /root/hostverify.sh.
-
-.TP 10
+.PP
+Prior to using
+opaverifyhosts, copy the sample file
+/usr/share/opa/samples/hostverify\&.sh
+to
+FF_HOSTVERIFY_DIR
+and edit it to set the appropriate configuration and performance expectations and select which tests to run by default\&. On the first run for a given node, use the
+\-c
+option so that
+hostverify\&.sh
+gets copied to each node\&.
+.PP
+FF_HOSTVERIFY_DIR
+defines both the location of
+hostverify\&.sh
+and the destination of the
+hostverify\&.res
+output file\&.
+FF_HOSTVERIFY_DIR
+is configured in the
+/etc/opa/opafastfabric\&.conf
+file\&.
+.PP
+A summary of results is appended to the
+FF_RESULT_DIR/verifyhosts\&.res
+file\&. A punchlist of failures is also appended to the
+FF_RESULT_DIR/punchlist\&.csv
+file\&. Only failures are shown on
+stdout\&.
+.sp .5v
+.RE
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-k
+.RS 4
+At start and end of verification, kills any existing hostverify or xhpl jobs on the hosts\&.
+.RE
+.PP
+\-c
+.RS 4
+Copies
+hostverify\&.sh
+to hosts first\&. Useful if you have edited it\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to ping\&.
+.RE
+.PP
+\-u \fIupload_file\fR
+.RS 4
+Specifies the filename to upload
+hostverify\&.res
+to after verification to allow backup and review of the detailed results for each node\&. The default upload destination file is
+hostverify\&.res\&. If
+\-u \*(Aq\*(Aq
+is specified, no upload occurs\&.
+.RE
+.PP
+\-d \fIupload_dir\fR
+.RS 4
+Specifies the directory to upload result from each host to\&. Default is
+uploads\&.
+.RE
+.PP
+\-T \fItimelimit\fR
+.RS 4
+Specifies the time limit in seconds for host to complete tests\&. Default is 300 seconds (5 minutes)\&.
+.RE
+.PP
+\-F \fIfilename\fR
+.RS 4
+Specifies the filename of hostverify script to use\&. Default is
+/root/hostverify\&.sh\&.
+.RE
+.PP
 \fItest\fR
-
-Specifies one or more specific tests to run. See
+.RS 4
+Specifies one or more specific tests to run\&. See
+/usr/share/opa/samples/hostverify\&.sh
+for a list of available tests\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-/usr/share/opa/samples/hostverify.sh for a list of available tests.
-
-.SH Examples
-opaverifyhosts -c
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-opaverifyhosts -h \[aq]arwen elrond\[aq]
+Intel Xeon Phi Processors operate in X2Apic Mode, which requires that the VT for Directed I/O (VT\-d) remain enabled\&. As a result, the vtd test that checks if VT\-D is disabled is not applicable\&.
+.sp .5v
+.RE
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaverifyhosts \-c 
+opaverifyhosts \-h \*(Aqarwen elrond\*(Aq 
+HOSTS=\*(Aqarwen elrond\*(Aq opaverifyhosts
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
+.PP
+The following environment variables are also used by this command:
+.PP
+\fIHOSTS\fR
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+\fIHOSTS_FILE\fR
+.RS 4
+File containing list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+\fIUPLOADS_DIR\fR
+.RS 4
+Directory to upload to, used in absence of
+\-d\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+Maximum concurrent operations\&.
+.RE
+.SH "COPYRIGHT"
 .br
-
-HOSTS=\[aq]arwen elrond\[aq] opaverifyhosts
-.SH Environment Variables
-
-.TP 10
-\fBHOSTS\fR
-
-List of hosts, used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts, used in absence of -f and -h.
-
-.TP 10
-\fBUPLOADS\(ulDIR\fR
-
-Directory to upload to, used in absence of -d.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-Maximum concurrent operations.
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT5 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -89,8 +90,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define DEBUG_TOOL_MODE 1
 #define WFR_MODE        2
+#define JKR_MODE        4
 
-#define IS_FI_MODE(m) (m == WFR_MODE)
+#define IS_FI_MODE(m) (m == WFR_MODE || m == JKR_MODE)
 
 #define STL_WFR_INBOUND 1
 #define STL_WFR_OUTBOUND 0
@@ -134,7 +136,7 @@ typedef struct _pcapRecHdr_s {
 
 typedef struct extHeader_s {
 	uint64				ts;
-	uint8				linkType;		/* Lyink Type 26 = STL; 21 = IB */
+	uint8				linkType;		/* Link Type 26 = STL; 21 = IB */
 	uint8				flags;			/* ERF flags */
 	uint16				length;			/* Record Length in Bytes */
 	uint16				lossCtr;		/* Number of packets lost between two captured packets */

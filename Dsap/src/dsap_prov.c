@@ -1,6 +1,7 @@
  /* BEGIN_ICS_COPYRIGHT4 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -770,7 +771,7 @@ static void dsap_parse_hosts_file(void)
 		if (s[0] == '#')
 			continue;
 
-		if (sscanf(s, "%46s%46s", addr, gid) != 2)
+		if (sscanf(s, "%45s%45s", addr, gid) != 2)
 			continue;
 
 		acm_log(2, "%s", s);
@@ -838,7 +839,7 @@ static void dsap_set_options(void)
 
 		memset(opt, 0, 32);
 		memset(value, 0, 256);
-		if (sscanf(s, "%32s%256s", opt, value) != 2)
+		if (sscanf(s, "%31s%255s", opt, value) != 2)
 			continue;
 
 		if (!strcasecmp("dsap_conf_file", opt)) {

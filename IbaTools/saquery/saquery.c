@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -73,6 +74,184 @@ static struct omgt_port *sa_omgt_session;
 PrintDest_t g_dest;
 PrintDest_t g_dbgDest;
 
+/*
+ * -o vlink: IBTA Annex A18 has no VPort link record (A18.1.2: VPorts share the
+ * physical link, so the physical topology is unchanged), and LinkRecord
+ * (15.2.5.13) only describes physical links. This output is therefore a
+ * client-side join of two spec-defined SA records: LinkRecord supplies the
+ * physical links and VPortInfoRecord supplies the VPorts that share each
+ * link endpoint.
+ */
+static int g_vlink = 0;
+
+typedef struct {
+	STL_LID		physLid;	/* VPort0 LID == LID of the physical port */
+	uint32		first;		/* index of VPort0's record in the results */
+	uint32		count;		/* number of records (VPorts) of this port */
+} VLinkGroup_t;
+
+static int vlink_group_cmp(const void *a, const void *b)
+{
+	const VLinkGroup_t *ga = a, *gb = b;
+
+	if (ga->physLid != gb->physLid)
+		return (ga->physLid < gb->physLid) ? -1 : 1;
+	return 0;
+}
+
+/*
+ * Group VPortInfoRecords by physical port. The SA emits the records of a
+ * physical port contiguously, starting with VPortIndex 0 whose VPortLID is the
+ * physical port's LID (same contract opareport relies on, see
+ * sa_VNodeRecord.c). Records that precede any VPort0 are ignored.
+ */
+static VLinkGroup_t *vlink_build_groups(const STL_VPORT_INFO_RECORD_RESULTS *r,
+	uint32 *numGroups)
+{
+	VLinkGroup_t *groups;
+	uint32 i, n = 0;
+
+	*numGroups = 0;
+	if (r->NumVPortInfoRecords == 0)
+		return NULL;
+	groups = calloc(r->NumVPortInfoRecords, sizeof(*groups));
+	if (!groups)
+		return NULL;
+
+	for (i = 0; i < r->NumVPortInfoRecords; i++) {
+		const STL_VPORT_INFO_RECORD *rec = &r->VPortInfoRecords[i];
+
+		if (rec->RID.VPortIndex == 0) {
+			if (rec->RID.VPortLID == STL_LID_RESERVED)
+				continue;
+			groups[n].physLid = rec->RID.VPortLID;
+			groups[n].first = i;
+			groups[n].count = 1;
+			n++;
+		} else if (n && groups[n-1].first + groups[n-1].count == i) {
+			groups[n-1].count++;
+		}
+	}
+	qsort(groups, n, sizeof(*groups), vlink_group_cmp);
+	*numGroups = n;
+	return groups;
+}
+
+static const VLinkGroup_t *vlink_find_group(const VLinkGroup_t *groups,
+	uint32 numGroups, STL_LID lid)
+{
+	VLinkGroup_t key = { .physLid = lid };
+
+	if (!groups || !numGroups)
+		return NULL;
+	return bsearch(&key, groups, numGroups, sizeof(*groups), vlink_group_cmp);
+}
+
+static void vlink_print_vports(const STL_VPORT_INFO_RECORD_RESULTS *vr,
+	const VLinkGroup_t *grp, const char *side)
+{
+	uint32 i;
+
+	for (i = grp->first; i < grp->first + grp->count; i++) {
+		const STL_VPORT_INFO_RECORD *rec = &vr->VPortInfoRecords[i];
+
+		PrintFunc(&g_dest, "    %-4s VPort: Index: %5u LID: 0x%08x GUID: 0x%016"PRIx64" State: %s\n",
+			side, rec->RID.VPortIndex, rec->RID.VPortLID, rec->RID.VPortGUID,
+			StlPortStateToText(rec->VPortInfo.u1.s.PortState));
+	}
+}
+
+// -o vlink: list each physical link that has VPorts on at least one end,
+// followed by the VPorts that share that link endpoint
+static void do_vlink_query(struct omgt_port *port, OMGT_QUERY *pQuery,
+	QUERY_INPUT_VALUE *old_input_value)
+{
+	FSTATUS status;
+	OMGT_QUERY vquery, lquery;
+	QUERY_INPUT_VALUE linput = *old_input_value;
+	PQUERY_RESULT_VALUES pVRes = NULL, pLRes = NULL;
+	STL_VPORT_INFO_RECORD_RESULTS *vr;
+	STL_LINK_RECORD_RESULTS *lr;
+	VLinkGroup_t *groups = NULL;
+	uint32 numGroups = 0, i, g, shown = 0;
+
+	// 1. all VPorts, grouped by the physical port they share
+	memset(&vquery, 0, sizeof(vquery));
+	vquery.InputType = InputTypeNoInput;
+	vquery.OutputType = OutputTypeStlVPortInfoRecord;
+	status = omgt_query_sa(port, &vquery, &pVRes);
+	if (!pVRes || status != FSUCCESS || pVRes->Status != FSUCCESS ||
+		pVRes->MadStatus != MAD_STATUS_SUCCESS || pVRes->ResultDataSize == 0) {
+		g_exitstatus = PrintQueryResult(&g_dest, 0, &g_dbgDest,
+			OutputTypeStlVPortInfoRecord, 0, status, pVRes);
+		goto done;
+	}
+	vr = (STL_VPORT_INFO_RECORD_RESULTS *)pVRes->QueryResult;
+	groups = vlink_build_groups(vr, &numGroups);
+	if (!groups && vr->NumVPortInfoRecords) {
+		fprintf(stderr, "opasaquery: Unable to allocate memory\n");
+		g_exitstatus = 1;
+		goto done;
+	}
+
+	// 2. physical links; -l selects links by the LID of the From port. A LID
+	// owned by a VPort selects the links of the physical port it belongs to.
+	if (pQuery->InputType == InputTypeLid) {
+		for (g = 0; g < numGroups; g++) {
+			for (i = groups[g].first; i < groups[g].first + groups[g].count; i++) {
+				if (vr->VPortInfoRecords[i].RID.VPortLID == old_input_value->Lid) {
+					linput.Lid = groups[g].physLid;
+					goto lid_resolved;
+				}
+			}
+		}
+	}
+lid_resolved:
+	lquery = *pQuery;
+	lquery.OutputType = OutputTypeStlLinkRecord;
+	status = omgt_input_value_conversion(&lquery, &linput, g_src_gid);
+	if (status) {
+		fprintf(stderr, "%s: Error: InputValue conversion failed: Status %u\n",
+			__func__, status);
+		g_exitstatus = 1;
+		goto done;
+	}
+	status = omgt_query_sa(port, &lquery, &pLRes);
+	if (!pLRes || status != FSUCCESS || pLRes->Status != FSUCCESS ||
+		pLRes->MadStatus != MAD_STATUS_SUCCESS || pLRes->ResultDataSize == 0) {
+		g_exitstatus = PrintQueryResult(&g_dest, 0, &g_dbgDest,
+			OutputTypeStlLinkRecord, 0, status, pLRes);
+		goto done;
+	}
+
+	// 3. join: a link is listed if either endpoint has VPorts
+	lr = (STL_LINK_RECORD_RESULTS *)pLRes->QueryResult;
+	for (i = 0; i < lr->NumLinkRecords; i++) {
+		const STL_LINK_RECORD *rec = &lr->LinkRecords[i];
+		const VLinkGroup_t *from = vlink_find_group(groups, numGroups, rec->RID.FromLID);
+		const VLinkGroup_t *to = vlink_find_group(groups, numGroups, rec->ToLID);
+
+		if (!from && !to)
+			continue;
+		PrintStlLinkRecord(&g_dest, 0, rec);
+		if (from)
+			vlink_print_vports(vr, from, "From");
+		if (to)
+			vlink_print_vports(vr, to, "To");
+		shown++;
+	}
+	if (!shown)
+		PrintFunc(&g_dest, "No Records Returned\n");
+	g_exitstatus = 0;
+
+done:
+	free(groups);
+	if (pVRes)
+		omgt_free_query_result_buffer(pVRes);
+	if (pLRes)
+		omgt_free_query_result_buffer(pLRes);
+}
+
 // perform the given query and display the results
 // if portGuid is -1, 1st active port is used to issue query
 //void do_query(EUI64 portGuid, QUERY *pQuery)
@@ -87,6 +266,10 @@ void do_query(struct omgt_port *port, OMGT_QUERY *pQuery, QUERY_INPUT_VALUE *old
 	if (!g_isOOB) {
 		(void)omgt_port_get_port_guid(port, &g_src_gid.Type.Global.InterfaceID);
 		(void)omgt_port_get_port_prefix(port, &g_src_gid.Type.Global.SubnetPrefix);
+	}
+	if (g_vlink) {
+		do_vlink_query(port, pQuery, old_input_value);
+		return;
 	}
 	status = omgt_input_value_conversion(pQuery, old_input_value, g_src_gid);
 	if (status) {
@@ -142,6 +325,7 @@ struct option options[] = {
 		{ "guidpair", required_argument, NULL, 'P' },
 		{ "gidpair", required_argument, NULL, 'G' },
 		{ "dgname", required_argument, NULL, 'D' },
+		{ "linkcondition", required_argument, NULL, 'H' },
 		// output type
 		{ "output", required_argument, NULL, 'o' },
 		{ "timeout", required_argument, NULL, '!'},
@@ -194,6 +378,11 @@ void Usage_full(void)
 	fprintf(stderr, "    -D/--dgname name          - query by device group name/description\n");
 	fprintf(stderr, "    -P/--guidpair 'guid guid' - query by a pair of port Guids\n");
 	fprintf(stderr, "    -G/--gidpair 'gid gid'    - query by a pair of Gids\n");
+	fprintf(stderr, "    -H/--linkcondition mask   - query by link condition\n");
+	fprintf(stderr, "         mask  condition\n");
+	fprintf(stderr, "         0x1   slowlinks\n");
+	fprintf(stderr, "         0x2   misconfiglinks\n");
+	fprintf(stderr, "         0x4   misconnlinks\n");
 	fprintf(stderr, "\n");
 	fprintf(stderr, "The -h and -p options permit a variety of selections:\n");
 	fprintf(stderr, "    -h 0       - 1st active port in system (this is the default)\n");
@@ -231,13 +420,31 @@ void Usage_full(void)
 	fprintf(stderr, "    scsl          - list of SC to SL mapping table records\n");
 	fprintf(stderr, "    scvlt         - list of SC to VLt table records\n");
 	fprintf(stderr, "    scvlr         - list of SC to VLr table records\n");
+	/* STL-73669: scvlr is not supported on current SuperNIC HFIs; see PR #2070 for the runtime capability check. */
+	fprintf(stderr, "                    NOTE: This output type is not supported for SuperNICs. Query a port that supports VLr instead.\n");
 	fprintf(stderr, "    scvlnt        - list of SC to VLnt table records\n");
+	fprintf(stderr, "    sitscvlt      - list of Sit to SC to VLt table records\n");
+	fprintf(stderr, "    vlid          - list of lids assigned to IBTA Annex A18 VPorts\n");
+	fprintf(stderr, "    vlink         - list of physical links with the IBTA Annex A18 VPorts\n");
+	fprintf(stderr, "                    sharing each link endpoint (LinkRecord + VPortInfoRecord)\n");
+	fprintf(stderr, "    vinfo         - list of IBTA Annex A18 VirtualizationInfo records\n");
+	fprintf(stderr, "    vnodeinfo     - list of IBTA Annex A18 VNode records (VNodeInfo + VNodeDescription)\n");
+	fprintf(stderr, "    vportinfo     - list of IBTA Annex A18 VPortInfo records\n");
+	fprintf(stderr, "    vportguidinfo - list of IBTA Annex A18 VPortGUIDInfo records\n");
+	fprintf(stderr, "    vpkey         - list of IBTA Annex A18 VPort P-Key table records\n");
 	fprintf(stderr, "    vlarb         - list of VL arbitration table records\n");
+	fprintf(stderr, "    bwarb         - list of BW arbitration table records\n");
 	fprintf(stderr, "    pkey          - list of P-Key table records\n");
 	fprintf(stderr, "    service       - list of service records\n");
 	fprintf(stderr, "    mcmember      - list of multicast member records\n");
 	fprintf(stderr, "    inform        - list of inform info records\n");
 	fprintf(stderr, "    linfdb        - list of switch linear FDB records\n");
+	fprintf(stderr, "    hierfdb       - list of switch hierarchical FDB records\n");
+	fprintf(stderr, "    hiercont      - list of switch hierarchical control records\n");
+	fprintf(stderr, "    hiertabsel    - list of switch hierarchical table select records\n");
+	fprintf(stderr, "    hiertabcont   - list of switch hierarchical table control records\n");
+	fprintf(stderr, "    hieroverride  - list of switch hierarchical override records\n");
+	fprintf(stderr, "    hierboverride - list of switch hierarchical BCAM override records\n");
 	fprintf(stderr, "    mcfdb         - list of switch multicast FDB records\n");
 	fprintf(stderr, "    trace         - list of trace records\n");
 	fprintf(stderr, "    vfinfo        - list of vFabrics\n");
@@ -247,6 +454,9 @@ void Usage_full(void)
 	fprintf(stderr, "    quarantine    - list of quarantined nodes\n");
 	fprintf(stderr, "    conginfo      - list of Congestion Info Records\n");
 	fprintf(stderr, "    swcongset     - list of Switch Congestion Settings\n");
+	fprintf(stderr, "    hficongctrlexch - list of HFI Congestion Control Exchange\n");
+	fprintf(stderr, "    swcongexch    - list of Switch Congestion Exchange Settings\n");
+	fprintf(stderr, "    swtelemexch   - list of Switch Telemetry Exchange Settings\n");
 	fprintf(stderr, "    swportcong    - list of Switch Port Congestion Settings\n");
 	fprintf(stderr, "    hficongset    - list of HFI Congestion Settings\n");
 	fprintf(stderr, "    hficongcon    - list of HFI Congesting Control Settings\n");
@@ -268,7 +478,7 @@ void Usage_full(void)
 void Usage(void)
 {
 	fprintf(stderr, "Usage: opasaquery [-v] [-o type] [-l lid] [-t type] [-s guid] [-n guid]\n");
-	fprintf(stderr, "                  [-k pkey] [-g guid] [-u gid] [-m gid] [-d name]\n");
+	fprintf(stderr, "                  [-k pkey] [-g guid] [-u gid] [-m gid] [-d name] [-E linkcondition]\n");
 	fprintf(stderr, "              or\n");
 	fprintf(stderr, "       opasaquery --help\n");
 	fprintf(stderr, "    --help - produce full help text\n");
@@ -316,7 +526,7 @@ void Usage(void)
 	fprintf(stderr, "    opasaquery -o sminfo\n");
 	exit(2);
 }
-/* SSL Paramters XML parse code */
+/* SSL Parameters XML parse code */
 static void *sslParmsXmlParserStart(IXmlParserState_t *state, void *parent, const char **attr)
 {
 	struct omgt_ssl_params *sslParmsData = IXmlParserGetContext(state);
@@ -364,7 +574,7 @@ FSTATUS ParseSslParmsFile(const char *input_file, int g_verbose, struct omgt_ssl
 
 	return FSUCCESS;
 }
-/* END SSL Paramters XML parse code */
+/* END SSL Parameters XML parse code */
 
 // convert a node type argument to the proper constant
 NODE_TYPE checkNodeType(const char* name)
@@ -431,6 +641,9 @@ void multiInputCheck(int inputType) {
 	case InputTypeDeviceGroup:
 			typestr = "DeviceGroup";
 			break;
+	case InputTypeLinkCondition:
+			typestr = "LinkCondition";
+			break;
         default:
 			typestr = "parameter";
 		}
@@ -457,6 +670,7 @@ InputFlags_t TraceInput =  {{InputTypePortGuid,InputTypePortGid,InputTypePortGui
 InputFlags_t VfinfoInput = {{InputTypeNoInput,InputTypePKey,InputTypeIndex,InputTypeMcGid,InputTypeServiceId,InputTypeSL,InputTypeNodeDesc,END_INPUT_TYPE}};
 InputFlags_t MiscInput = {{InputTypeNoInput,InputTypeLid,END_INPUT_TYPE}};
 InputFlags_t DgMemberInput = {{InputTypeNoInput,InputTypeLid, InputTypePortGuid, InputTypeNodeDesc,InputTypeDeviceGroup,END_INPUT_TYPE}};
+InputFlags_t LinkConditionInput = {{InputTypeNoInput,InputTypeLinkCondition, InputTypeLid, END_INPUT_TYPE}};
 
 typedef struct OutputStringMap {
 	char *string;
@@ -482,7 +696,7 @@ OutputStringMap_t OutputTypeTable[] = {
     {"node",            OutputTypeStlNodeRecord,              OutputTypeNodeRecord,       &NodeInput, 0},
     {"portinfo",        OutputTypeStlPortInfoRecord,          OutputTypePortInfoRecord,   &MiscInput, 0},
     {"sminfo",          OutputTypeStlSMInfoRecord,            NO_OUTPUT_TYPE,             NULL, 0},
-    {"link",            OutputTypeStlLinkRecord,              NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"link",            OutputTypeStlLinkRecord,              NO_OUTPUT_TYPE,             &LinkConditionInput, 0},
     {"service",         NO_OUTPUT_TYPE,                       OutputTypeServiceRecord,    &ServiceInput, 0},
     {"mcmember",        NO_OUTPUT_TYPE,                       OutputTypeMcMemberRecord,   &McmemberInput, 0},
     {"inform",          OutputTypeStlInformInfoRecord,        OutputTypeInformInfoRecord, &InformInput, 0},
@@ -493,8 +707,28 @@ OutputStringMap_t OutputTypeTable[] = {
     {"scvlt",           OutputTypeStlSCVLtTableRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"scvlnt",          OutputTypeStlSCVLntTableRecord,       NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"scvlr",           OutputTypeStlSCVLrTableRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"sitscvlt",        OutputTypeStlSitSCVLtTableRecord,     NO_OUTPUT_TYPE,             &MiscInput, 0},
+    /* IBTA Annex A18.5.3 Virtualization records. -o vportstate is
+     * intentionally not offered here: per A18.5.3 there is no
+     * corresponding SA attribute for the SM's VPortState attribute
+     * (opasmaquery's -o vportstate queries VPortState directly via SMA). */
+    {"vlid",            OutputTypeStlVLid,                    NO_OUTPUT_TYPE,             &MiscInput, 0},
+    /* vlink: client-side join of LinkRecord and VPortInfoRecord; the
+     * stl_type is only a placeholder, main() routes it to do_vlink_query(). */
+    {"vlink",           OutputTypeStlLinkRecord,              NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"vinfo",           OutputTypeStlVirtualizationInfoRecord, NO_OUTPUT_TYPE,            &MiscInput, 0},
+    {"vnodeinfo",       OutputTypeStlVNodeRecord,             NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"vportinfo",       OutputTypeStlVPortInfoRecord,         NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"vportguidinfo",   OutputTypeStlVPortGUIDInfoRecord,     NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"vpkey",           OutputTypeStlVPortPartitionTableRecord, NO_OUTPUT_TYPE,           &MiscInput, 0},
     {"swinfo",          OutputTypeStlSwitchInfoRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"linfdb",          OutputTypeStlLinearFDBRecord,         NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hierfdb",         OutputTypeStlHftRecord,               NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hiercont",        OutputTypeStlHftControlRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hiertabsel",      OutputTypeStlHftTableSelectRecord,    NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hiertabcont",     OutputTypeStlHftTableControlRecord,   NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hieroverride",    OutputTypeStlHftOverrideRecord,       NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"hierboverride",	OutputTypeStlHftBcamOverrideRecord,   NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"mcfdb",           OutputTypeStlMCastFDBRecord,          NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"vlarb",           OutputTypeStlVLArbTableRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"pkey",            OutputTypeStlPKeyTableRecord,         NO_OUTPUT_TYPE,             &MiscInput, 0},
@@ -506,12 +740,16 @@ OutputStringMap_t OutputTypeTable[] = {
     {"conginfo",        OutputTypeStlCongInfoRecord,          NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"swcongset",       OutputTypeStlSwitchCongRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"swportcong",      OutputTypeStlSwitchPortCongRecord,    NO_OUTPUT_TYPE,             &MiscInput, 0},
+	{"hficongctrlexch", OutputTypeStlHfiCongControlExchRecord, NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"swcongexch",      OutputTypeStlSwitchCongExchRecord,    NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"swtelemexch",     OutputTypeStlSwitchTelemExchRecord,   NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"hficongset",      OutputTypeStlHFICongRecord,           NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"hficongcon",      OutputTypeStlHFICongCtrlRecord,       NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"bfrctrl",         OutputTypeStlBufCtrlTabRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"cableinfo",       OutputTypeStlCableInfoRecord,         NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"portgroup",       OutputTypeStlPortGroupRecord,         NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"portgroupfdb",    OutputTypeStlPortGroupFwdRecord,      NO_OUTPUT_TYPE,             &MiscInput, 0},
+    {"bwarb",           OutputTypeStlBwArbTableRecord,        NO_OUTPUT_TYPE,             &MiscInput, 0},
     {"dgmember",        OutputTypeStlDeviceGroupMemberRecord, NO_OUTPUT_TYPE,             &DgMemberInput, 0},
     {"dglist",          OutputTypeStlDeviceGroupNameRecord,   NO_OUTPUT_TYPE,             NULL, 0},
     {"dtree",           OutputTypeStlDeviceTreeMemberRecord,  NO_OUTPUT_TYPE,             &MiscInput, 0},
@@ -582,6 +820,7 @@ InputStringMap_t InputStrTable[] = {
 	{ "PortGuidPair", InputTypePortGuidPair },
 	{ "GidPair", InputTypeGidPair },
 	{ "DeviceGroup", InputTypeDeviceGroup},
+	{ "LinkCondition", InputTypeLinkCondition },
 	//Last entry must be null, insert new inputs above here!
 	{NULL, 0}
 };
@@ -810,6 +1049,16 @@ int main(int argc, char ** argv)
 				memset((char *)old_input_values.DeviceGroup.Name, 0, MAX_DG_NAME);
 				strncpy((char*)old_input_values.DeviceGroup.Name, optarg, MAX_DG_NAME-1);
 				break;
+			case 'H':	// query by Link Condition
+				multiInputCheck(query.InputType);
+				query.InputType = InputTypeLinkCondition;
+				if (FSUCCESS != StringToUint16(&old_input_values.LinkConditionMask, optarg, NULL, 0, TRUE)
+					|| (old_input_values.LinkConditionMask & 0xfff8)
+					|| (old_input_values.LinkConditionMask == 0x0)) {
+					fprintf(stderr, "opasaquery: Invalid Link Condition: %s\n", optarg);
+					Usage();
+				}
+				break;
 			case 'P':	// query by source:dest port guids
 				{
 					char *p;
@@ -861,6 +1110,7 @@ int main(int argc, char ** argv)
 		Usage();
 	else
 		query.OutputType = GetOutputType(outputTypeMap);
+	g_vlink = (strcmp(outputTypeMap->string, "vlink") == 0);
 
 	if (g_IB && query.InputType == InputTypeLid &&
 		old_input_values.Lid > IB_MAX_UCAST_LID &&

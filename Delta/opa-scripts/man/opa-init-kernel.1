@@ -1,0 +1,72 @@
+'\" t
+.\"     Title: opa-init-kernel
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPA\-INIT\-KERNEL" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opa-init-kernel \- Initializes the Omni\-Path extensions to the RDMA stack\&.
+.SH "SYNTAX"
+.HP \w'\fBopa\-init\-kernel\fR\ 'u
+\fBopa\-init\-kernel\fR [\-\-help]
+.SH "DESCRIPTION"
+.PP
+This script initializes the
+Omni\-Path
+extensions to the
+RDMA
+stack\&. It is normally run by the system at boot time and is not intended to be run manually\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+Starting arptbl tuneup\&.\&.\&.
+Default setting for arp table size for ipv4 are thresh1=128, 
+thresh2=512, thresh3=1024
+Recommended table size for ipv4 is 1024 for 1024 computed nodes
+arp/neighbor tbl size 1024 for ipv4 is Ok\&. No need to change\&.
+Default setting for arp table size for ipv6 are thresh1=128, 
+thresh2=512, thresh3=1024
+Recommended table size for ipv6 is 16384 for 16384 computed nodes
+Adjust ipv6 arp/neighbor tbl of size 16384 (thresh1=8192, 
+thresh2=16384, thresh3=16384) for 16384 computed nodes
+done\&.
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

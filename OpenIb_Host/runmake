@@ -2,6 +2,7 @@
 # BEGIN_ICS_COPYRIGHT8 ****************************************
 #
 # Copyright (c) 2015-2020, Intel Corporation
+# Copyright (c) 2021-2026, Cornelis Networks
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
@@ -11,7 +12,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 #
@@ -43,17 +44,17 @@
 ##	runmake -r [-B 'build_config'] [-iCRP] [-n]
 ##
 ## Arguments:
-##	-f options_file - depricated, see -B
+##	-f options_file - deprecated, see -B
 ##	-B build_config	release types to build, (debug/release). default is release
-##	-V os_version	- depricated, N/A
+##	-V os_version	- deprecated, N/A
 ##	-r		rerun the build in place without doing a new checkout/tag
 ##	-i		allow incremental builds by building in-place before package rpm
 ##	-R		skip building rpm, just leave in-place files
 ##	-C		don't clobber prior to the rerun
 ##	-P		skip building and packaging CornelisOPX-Tests
-##	-O		depricated, N/A
+##	-O		deprecated, N/A
 ##	-n		No build.  Useful for checking build machine
-##	-T PROJ_FILE_DIR - depricated, PROJ_FILE_DIR always set to OpenIb_Host
+##	-T PROJ_FILE_DIR - deprecated, PROJ_FILE_DIR always set to OpenIb_Host
 ##
 ## In addition, the following environment variables are expected to be set:
 ##	RELEASE_TAG, BRANCH_TAG, BUILD_TARGET, PRODUCT, RELEASE_HOME, BUILD_CONFIG 
@@ -76,7 +77,7 @@
 ##			- builds in rpmbuild tree
 ##			- creates a resulting binary rpm
 ##			- IntelOpa-Tests built in a tests_build area
-##	-r -C - for opa FF & mpi_apps, behaves same as -r above except skips clobber
+##	-r -C - for opa FF, behaves same as -r above except skips clobber
 ##			- IntelOpa-Tests tree is not cleaned, so will do incremental build
 ##	-r -i [-C] - incremental build mode for developer builds
 ##			- clobbers any existing built files (unless -C specified)
@@ -154,9 +155,9 @@ buildtests=y
 while getopts f:B:V:riRPCOnT: param
 do
 	case $param in
-	V)	echo "Depricated -V os_versions ignored." >&2 ;;
+	V)	echo "Deprecated -V os_versions ignored." >&2 ;;
 	f)
-		echo "Depricated -f options_file ignored." >&2 ;;
+		echo "Deprecated -f options_file ignored." >&2 ;;
 	r)
 		rerun=y;;
 	B)
@@ -172,9 +173,9 @@ do
 	P)
 		buildtests=n;;
 	O)
-		echo "Depricated -O ignored." >&2 ;;
+		echo "Deprecated -O ignored." >&2 ;;
 	T)
-		echo "Depricated -T PROJ_FILE_DIR ignored." >&2 ;;
+		echo "Deprecated -T PROJ_FILE_DIR ignored." >&2 ;;
 	?)
 		Usage
 	esac
@@ -265,10 +266,41 @@ echo "---------------------------------------"
 # Import OPA Build feature settings.
 export OPA_FEATURE_SET=${OPA_FEATURE_SET:-$(cat $TL_DIR/$PROJ_FILE_DIR/DEFAULT_OPA_FEATURE_SET)}
 FEATURE_SETTINGS_FILE=opa_feature_settings.${PRODUCT}.$BUILD_CONFIG
-$TL_DIR/OpaBuildFeatureToggles/opa_build_import_feature_settings.sh
+rm -f "./$FEATURE_SETTINGS_FILE" || {
+	echo "$0: ERROR: OPA BUILD - could not remove stale $FEATURE_SETTINGS_FILE" >&2
+	exit 1
+}
+if [ -e "$TL_DIR/OpaBuildFeatureToggles/opa_build_import_feature_settings.sh" ]; then
+	if [ ! -x "$TL_DIR/OpaBuildFeatureToggles/opa_build_import_feature_settings.sh" ]; then
+		echo "$0: ERROR: OPA BUILD - opa_build_import_feature_settings.sh exists but is not executable" >&2
+		exit 1
+	fi
+	"$TL_DIR/OpaBuildFeatureToggles/opa_build_import_feature_settings.sh"
+	if [ $? -ne 0 ]; then
+		echo "$0: ERROR: OPA BUILD - opa_build_import_feature_settings.sh failed" >&2
+		exit 1
+	fi
+else
+	# Script is absent on this tree (e.g. public/upstream builds where
+	# OpaBuildFeatureToggles is internal-only). Create an empty
+	# FEATURE_SETTINGS_FILE instead, so no OPA_FEATURE_* toggles get set
+	# and the build proceeds with compiled-in defaults. This empty file
+	# is still sourced below, and is shipped in packaged_files only when
+	# building rpms ("$rpm" = y; not on -R in-place builds).
+	echo "INFO: OpaBuildFeatureToggles script not found. Skipping optional feature toggle import." >&2
+	: > ./$FEATURE_SETTINGS_FILE || {
+		echo "$0: ERROR: OPA BUILD - could not create $FEATURE_SETTINGS_FILE" >&2
+		exit 1
+	}
+fi
 if [ -e ./$FEATURE_SETTINGS_FILE ]; then
 	. ./$FEATURE_SETTINGS_FILE
-else
+elif [ -e "$TL_DIR/OpaBuildFeatureToggles/opa_build_import_feature_settings.sh" ]; then
+	# Script was present and executed (as a child process, not sourced -
+	# only the FEATURE_SETTINGS_FILE it writes reaches runmake, not its own
+	# environment) without error, but did not produce FEATURE_SETTINGS_FILE
+	# (internal script bug, permissions, disk full, etc.) - this must not
+	# be confused with the script-absent fallback.
 	echo "$0: ERROR: OPA BUILD - $FEATURE_SETTINGS_FILE not found" >&2
 	exit 1
 fi
@@ -387,7 +419,6 @@ then
 	done
 
 	FILES_TO_TAR="$FILES_TO_TAR -T tar_manifest"
-	MPIAPPS_FILES_TO_TAR="-T mpiapps_tar_manifest"
 
 	if [ "$BUILD_PLATFORM_OS_VENDOR" != "ubuntu" ]
 	then
@@ -404,12 +435,6 @@ then
 		./update_opa_spec.sh
 		mv opa.spec $RPMDIR/SPECS/
 
-		cp mpi-apps.spec.in mpi-apps.spec
-		sed -i "s/__RPM_VERSION/${RPM_VER}/g" mpi-apps.spec
-		sed -i "s/__RPM_RELEASE/${RPM_REL}%{?dist}/g" mpi-apps.spec
-		./update_mpi_spec.sh
-		mv mpi-apps.spec $RPMDIR/SPECS/
-
 		# Create source tar ball. Update licenses if needed.
 		$TL_DIR/MakeTools/make_src_tar.sh \
 			"${RELEASE_TYPE}" \
@@ -420,20 +445,10 @@ then
 			" -X tar_excludes " \
 			" --transform=s,$PROJ_FILE_DIR/debian,debian," \
 		|| exit 1
-
-		# Do same for MpiApps
-		$TL_DIR/MakeTools/make_src_tar.sh \
-			"${RELEASE_TYPE}" \
-			"${TL_DIR}" \
-			"$USE_UNIFDEF" \
-			"$RPMDIR/SOURCES/opa-mpi-apps.tgz" \
-			"$MPIAPPS_FILES_TO_TAR" \
-		|| exit 1
 		(
 			export BUILD_ARGS="$args"
 			cd $RPMDIR
-			rpmbuild -ba --define "_topdir $RPMDIR" SPECS/opa.spec
-			rpmbuild -ba --define "_topdir $RPMDIR" SPECS/mpi-apps.spec
+			rpmbuild --noclean -ba --define "_topdir $RPMDIR" SPECS/opa.spec
 		) || exit 1
 	else
 		RPMDIR="$TL_DIR/debbuild"
@@ -456,30 +471,7 @@ then
 			mkdir -p "$OPA_DIR"
 			cd "$OPA_DIR"
 			tar xzf "$OPA_SOURCE_TARBALL"
-			# Prepate manifest from template
-			mv debian/changelog.in debian/changelog
-			# Annotate changelog file to get proper version
-			debchange --newversion=$RPMVER "Bump up version to $RPMVER"
-			# Pass build variables into package build environment
-			export BUILD_ARGS="$args"
-			dpkg-buildpackage -uc -us
-		) || exit 1
-
-		OPA_MPI_APPS_SOURCE_TARBALL="$RPMDIR/dists/opa-mpi-apps.tgz"
-		# Do same for MpiApps
-		$TL_DIR/MakeTools/make_src_tar.sh \
-			"${RELEASE_TYPE}" \
-			"${TL_DIR}" \
-			"$USE_UNIFDEF" \
-			"$OPA_MPI_APPS_SOURCE_TARBALL" \
-			"$MPIAPPS_FILES_TO_TAR" \
-		|| exit 1
-		(
-			OPA_MPI_APPS_DIR="$RPMDIR/build/opa-mpi-apps-$RPM_VER"
-			mkdir -p "$OPA_MPI_APPS_DIR"
-			cd "$OPA_MPI_APPS_DIR"
-			tar xzf "$OPA_MPI_APPS_SOURCE_TARBALL"
-			# Prepate manifest from template
+			# Prepare manifest from template
 			mv debian/changelog.in debian/changelog
 			# Annotate changelog file to get proper version
 			debchange --newversion=$RPMVER "Bump up version to $RPMVER"

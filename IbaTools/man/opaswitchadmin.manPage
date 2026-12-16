@@ -1,417 +1,772 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaswitchadmin 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
+'\" t
+.\"     Title: opaswitchadmin
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPASWITCHADMIN" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaswitchadmin \- \fB(OPA100 only) \fRPerforms a number of multi\-step initialization and verification operations against one or more externally\-managed Omni\-Path Switches\&.
+.SH "SYNTAX"
+.HP \w'\fBopaswitchadmin\fR\ 'u
+\fBopaswitchadmin\fR [\-c] [\-N\ \*(Aq\fInodes\fR\*(Aq] [\-L\ \fInodefile\fR] [\-O] [\-P\ \fIpackages\fR] [\-a\ \fIaction\fR] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] \fIoperation\fR...
+.SH "DESCRIPTION"
+.PP
 opaswitchadmin
-
-
+operations include initial switch setup, firmware upgrades, chassis reboot, and more\&.
+.SH "OPTIONS"
 .PP
-
-\fB(Switch)\fR
-Performs a number of multi-step initialization and verification operations against one or more externally managed Intel(R) Omni-Path switches. The operations include initial switch setup, firmware upgrades, chassis reboot, and others.
-.SH Syntax
-opaswitchadmin [-c] [-N \[aq]\fInodes\fR\[aq]] [-L  \fInodefile\fR] [-O] [-P  \fIpackages\fR]
-.br
-[-a  \fIaction\fR]
-[-t  \fIportsfile\fR] [-p  \fIports\fR]  \fIoperation\fR ...
-.SH Options
-
-.TP 10
--help
-
-Produces full help text.
-
-.TP 10
--c
-
-Overwrites result files from any previous run before starting this run.
-
-.TP 10
--N \fInodes\fR
-
-Specifies the list of nodes to execute the operation against.
-
-.TP 10
--L \fInodefile\fR
-
-Specifies the file with nodes in the cluster. Default is /etc/opa/switches file.
-
-.TP 10
--P \fIpackages\fR
-
-For upgrades: Specifies the file name or directory where the firmware image is to install. For the directory specified, .emfw file in the directory tree is used. shell wild cards may also be used within quotes.
-
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabrics for switch access. Default is /etc/opa/ports file.
-
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics for switch access.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-c
+.RS 4
+Overwrites result files from any previous run before starting this run\&.
+.RE
+.PP
+\-N \*(Aq\fInodes\fR\*(Aq
+.RS 4
+Specifies the list of nodes to execute the operation against\&.
+.RE
+.PP
+\-L \fInodefile\fR
+.RS 4
+Specifies the file with nodes in the cluster\&. Default is
+/etc/opa/switches
+file\&.
+.RE
+.PP
+\-P \fIpackages\fR
+.RS 4
+For upgrades: Specifies the file name or directory where the firmware image is to install\&. For the directory specified,
+\&.emfw
+file in the directory tree is used\&.
+shell
+wild cards may also be used within quotes\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabrics for switch access\&. Default is
+/etc/opa/ports
+file\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for switch access\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-0:y
-Port \fIy\fR within system.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
-.RE
-
-.TP 10
--a \fIaction\fR
-
-Specifies an action for firmware file for switch upgrade. The action argument can be one or more of the following:
-
-.RS
-.TP 10
-
-.sp
-select
-Ensures firmware is in primary (Default).
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-run
-Ensures firmware is in primary and running.
-
-.RE
-
-.TP 10
--O
-
-Specifies the override for firmware upgrades, bypasses the previous firmware version checks, and forces the update unconditionally.
-
-.TP 10
-\fIoperation\fR
-
-Performs the specified \fIoperation\fR, which can be one or more of the following:
-
-.RS
-.TP 10
-
-.sp
-reboot
-Reboots switches, ensures they go down and come back.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-configure
-Runs wizard to set up switch configuration.
-
-.TP 10
-.BR
-
 .PP
-
-.B NOTE:
-You must reboot the switch for any new settings to be applied.
-
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
 .RE
-
-.RS
-.TP 10
-
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.PP
+\-a \fIaction\fR
+.RS 4
+Specifies an action for firmware file for switch upgrade\&. The
+action
+argument can be one or more of the following:
+.PP
+select
+.RS 4
+Ensures firmware is in primary (default)\&.
+.RE
+.PP
+run
+.RS 4
+Ensures firmware is in primary and running\&.
+.RE
+.RE
+.PP
+\-O
+.RS 4
+Specifies the override for firmware upgrades, bypasses the previous firmware version checks, and forces the update unconditionally\&.
+.RE
+.PP
+\fIoperation\fR
+.RS 4
+Performs the specified
+\fIoperation\fR, which can be one or more of the following:
+.PP
+reboot
+.RS 4
+Reboots switches, ensures they go down and come back\&.
+.RE
+.PP
+configure
+.RS 4
+Runs wizard to set up switch configuration\&.
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+You must reboot the switch for any new settings to be applied\&.
+.sp .5v
+.RE
+.RE
+.PP
 upgrade
-Upgrades installation of all switches.
-
+.RS 4
+Upgrades installation of all switches\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 info
-Reports firmware and hardware version, part number, and data rate capability of all nodes.
-
+.RS 4
+Reports firmware and hardware version, part number, and data rate capability of all nodes\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 hwvpd
-Completes hardware Vital Product Data (VPD) report of all nodes.
-
+.RS 4
+Completes hardware Vital Product Data (VPD) report of all nodes\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 ping
-Pings all nodes and tests for presence.
-
+.RS 4
+Pings all nodes and tests for presence\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 fwverify
-Reports integrity of failsafe firmware of all nodes.
-
+.RS 4
+Reports integrity of failsafe firmware of all nodes\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 getconfig
-Gets port configurations of an externally managed switch.
-
+.RS 4
+Gets port configurations of an externally\-managed switch\&.
 .RE
-
+.RE
 .PP
 For more information on operations, see
-\fIOperation Details\fR
-.
-.SH Example
-opaswitchadmin -c reboot
-.br
-
-opaswitchadmin -P /root/ChassisFw \fIX.X.X.X.X\fR upgrade
-.br
-
-opaswitchadmin -a run -P \[aq]*.emfw\[aq] upgrade
-.SH Environment Variables
-
+Operation Details\&.
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaswitchadmin \-c reboot
+opaswitchadmin \-P /root/ChassisFw\fIX\&.X\&.X\&.X\&.X\fR upgrade
+opaswitchadmin \-a run \-P \*(Aq*\&.emfw\*(Aq upgrade
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBOPASWITCHES\fR
-
-List of nodes, used in absence of -N and -L options.
-
-.TP 10
-\fBOPASWITCHES\(ulFILE\fR
-
-File containing list of nodes, used in absence of -N and -L options.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-Maximum concurrent operations.
-
-.TP 10
-\fBFF\(ulSERIALIZE\(ulOUTPUT\fR
-
-Serialize output of parallel operations (yes or no).
-
-.TP 10
-\fBFF\(ulTIMEOUT\(ulMULT\fR
-
-Multiplier for all timeouts associated with this command. Used if the systems are slow for some reason.
-
-.SH Details
-
 .PP
-opaswitchadmin provides detailed logging of its results. During each run, the following files are produced:
-.IP \(bu
-test.res : Appended with summary results of run.
-.IP \(bu
-test.log : Appended with detailed results of run.
-.IP \(bu
-save\(ultmp/ : Contains a directory per failed test with detailed logs.
-.IP \(bu
-test\(ultmp*/ : Intermediate result files while test is running.
-.PP
-The -c option removes all log files.
-.PP
-Results from opaswitchadmin are grouped into test suites, test cases, and test items. A given run of opaswitchadmin represents a single test suite. Within a test suite, multiple test cases occur; typically one test case per chassis being operated on. Some of the more complex operations may have multiple test items per test case. Each test item represents a major step in the overall test case.
-.PP
-Each opaswitchadmin run appends to test.res and test.log and creates temporary files in test\(ultmp$PID in the current directory. the test.res file provides an overall summary of operations performed and their results. The same information is also displayed while opaswitchadmin is executing. test.log contains detailed information about what was performed, including the specific commands executed and the resulting output. The test\(ultmp directories contain temporary files that reflect tests in progress (or killed). The logs for any failures are logged in the save\(ultemp directory with a directory per failed test case. If the same test case fails more than once, save\(ultemp retains the information from the first failure. Subsequent runs of opaswitchadmin are appended to test.log. Intel recommends reviewing failures and using the -c option to remove old logs before subsequent runs of opaswitchadmin. opaswitchadmin also appends to punchlist.csv for failing switches.
-.PP
-opaswitchadmin implicitly performs its operations in parallel. However, as for the other tools, \fBFF\(ulMAX\(ulPARALLEL\fR can be exported to change the degree of parallelism. 1000 parallel operations is the default.
-
-.SH Operation Details
-
-.PP
-
-\fB(Switch)\fR
-All operations against Intel(R) Omni-Path Fabric externally-managed switches (except ping) securely access the selected switches. If a password has been set, the -S option must be used to securely prompt for a password. In this case, the same password is used for all switches.
-.TP 10
-reboot
-
-Reboots the given switches.
-
-.IP
-Use the \fBFF\(ulMAX\(ulPARALLEL\fR value to select either a rolling reboot or a parallel reboot. In most cases, a parallel reboot is recommended for expediency.
-.TP 10
-upgrade
-
-Upgrades the firmware on each specified switch. The -P option selects a directory containing a .emfw file or provides an explicit .emfw file for the switches. If more than one .emfw file is specified, the operation is undefined. The -a option selects the desired minimal state for the new firmware. Only the select and run options are valid for this operation.
-
-.IP
-When the -a option specifies run, switches are rebooted. Use the \fBFF\(ulMAX\(ulPARALLEL\fR value to select a rolling upgrade or a parallel upgrade. In most cases, a parallel upgrade is recommended for expediency.
-.IP
-The upgrade process also sets the switch name.
-.IP
-The upgrade process is used to set, clear, or change the password of the switches using the -s option. When this option is specified, you are prompted for a new password to be set on the switches. To reset (clear) the password, press Enter when prompted. This option can be used to configure the switches to not require a password for subsequent operations. A change to the password does not take effect until the next reboot of the switch.
-.IP
-For more information about switch firmware, refer to the
-\fIIntel(R) Omni-Path Fabric Switches GUI User Guide\fR
-
+\fI OPASWITCHES\fR
+.RS 4
+List of nodes, used in absence of
+\-N
 and
-\fIIntel(R) Omni-Path Fabric Switches Release Notes\fR
-
-.
-.TP 10
+\-L
+options\&.
+.RE
+.PP
+\fI OPASWITCHES_FILE\fR
+.RS 4
+File containing list of nodes, used in absence of
+\-N
+and
+\-L
+options\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+Maximum concurrent operations\&.
+.RE
+.PP
+\fIFF_SERIALIZE_OUTPUT\fR
+.RS 4
+Serialize output of parallel operations (yes or no)\&.
+.RE
+.PP
+\fIFF_TIMEOUT_MULT\fR
+.RS 4
+Multiplier for all timeouts associated with this command\&. Used if the systems are slow for some reason\&.
+.RE
+.SH "DETAILS"
+.PP
+opaswitchadmin
+provides detailed logging of its results\&. During each run, the following files are produced:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+test\&.res: Appended with summary results of run\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+test\&.log: Appended with detailed results of run\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+save_tmp/: Contains a directory per failed test with detailed logs\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+test_tmp*/: Intermediate result files while test is running\&.
+.RE
+.PP
+The
+\-c
+option removes all log files\&.
+.PP
+Results from
+opaswitchadmin
+are grouped into test suites, test cases, and test items\&. A given run of
+opaswitchadmin
+represents a single test suite\&. Within a test suite, multiple test cases occur; typically one test case per chassis being operated on\&. Some of the more complex operations may have multiple test items per test case\&. Each test item represents a major step in the overall test case\&.
+.PP
+Each
+opaswitchadmin
+run appends to
+test\&.res
+and
+test\&.log
+and creates temporary files in
+test_tmp$PID
+in the current directory\&. the
+test\&.res
+file provides an overall summary of operations performed and their results\&. The same information is also displayed while
+opaswitchadmin
+is executing\&.
+test\&.log
+contains detailed information about what was performed, including the specific commands executed and the resulting output\&. The
+test_tmp
+directories contain temporary files that reflect tests in progress (or killed)\&. The logs for any failures are logged in the
+save_temp
+directory with a directory per failed test case\&. If the same test case fails more than once,
+save_temp
+retains the information from the first failure\&. Subsequent runs of
+opaswitchadmin
+are appended to
+test\&.log\&.
+Cornelis
+recommends reviewing failures and using the
+\-c
+option to remove old logs before subsequent runs of
+opaswitchadmin\&.
+opaswitchadmin
+also appends to
+punchlist\&.csv
+for failing switches\&.
+.PP
+opaswitchadmin
+implicitly performs its operations in parallel\&. However, as for the other tools,
+\fIFF_MAX_PARALLEL\fR
+can be exported to change the degree of parallelism\&. 1000 parallel operations is the default\&.
+.SH "OPERATION DETAILS"
+.PP
+All operations against Externally\-Managed
+Omni\-Path
+Switches (except ping) securely access the selected switches\&. If a password has been set, the
+\-S
+option must be used to securely prompt for a password\&. In this case, the same password is used for all switches\&.
+.PP
+reboot
+.RS 4
+Reboots the given switches\&.
+.sp
+Use the
+\fIFF_MAX_PARALLEL\fR
+value to select either a rolling reboot or a parallel reboot\&. In most cases, a parallel reboot is recommended for expediency\&.
+.RE
+.PP
+upgrade
+.RS 4
+Upgrades the firmware on each specified switch\&. The
+\-P
+option selects a directory containing a
+\&.emfw
+file or provides an explicit
+\&.emfw
+file for the switches\&. If more than one
+\&.emfw
+file is specified, the operation is undefined\&. The
+\-a
+option selects the desired minimal state for the new firmware\&. Only the
+select
+and
+run
+options are valid for this operation\&.
+.sp
+When the
+\-a
+option specifies
+run, switches are rebooted\&. Use the
+\fIFF_MAX_PARALLEL\fR
+value to select a rolling upgrade or a parallel upgrade\&. In most cases, a parallel upgrade is recommended for expediency\&.
+.sp
+The upgrade process also sets the switch name\&.
+.sp
+The upgrade process is used to set, clear, or change the password of the switches using the
+\-s
+option\&. When this option is specified, you are prompted for a new password to be set on the switches\&. To reset (clear) the password, press
+Enter
+when prompted\&. This option can be used to configure the switches to not require a password for subsequent operations\&. A change to the password does not take effect until the next reboot of the switch\&.
+.RE
+.PP
 configure
-
-Runs the switch setup wizard, which asks a series of questions. Once the wizard has finished prompting for configuration information, all the selected switches are configured according to the entered responses. The following items are configurable for all Intel(R) Omni-Path Switch 100 Series :
-
-.RS
-
-.IP \(bu
-FM Enabled
-.IP \(bu
-Link CRC Mode
-.IP \(bu
+.RS 4
+Runs the switch setup wizard, which asks a series of questions\&. Once the wizard has finished prompting for configuration information, all the selected switches are configured according to the entered responses\&. The following items are configurable for all
+Omni\-Path
+Switches:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+FM
+Enabled
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Link
+CRC
+Mode
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Link Width Supported
-.IP \(bu
-OPA Node Description
-
 .RE
-
-.TP 10
-.BR
-
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Omni\-Path
+Node Description
+.RE
+.sp
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+If 4X capability is not enabled in the user selection, 4X capability is added to port 1 for each switch being configured\&. This provides a
+\fIrescue\fR
+capability for the switch using
+FastFabric, in case the link is unable to connect to a link width other than 4X\&.
+.sp .5v
+.RE
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+Typically, the Node Description is updated automatically during a firmware upgrade, if it is configured properly in the
+switches
+file\&. Updating the node description is also available using the configure option without performing a firmware upgrade\&.
+.sp .5v
+.RE
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+You must reboot the switch for any new settings to be applied\&.
+.sp .5v
+.RE
+.RE
 .PP
-
-.B NOTE:
-Typically, the Node Description is updated automatically during a firmware upgrade, if it is configured properly in the switches file. Updating the node description is also available using the configure option without performing a firmware upgrade.
-
-.TP 10
-.BR
-
-.PP
-
-.B NOTE:
-You must reboot the switch for any new settings to be applied.
-
-.TP 10
 info
-
+.RS 4
 Queries the switches and displays the following information:
-
-.RS
-
-.IP \(bu
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Firmware version
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Hardware version
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Hardware part number, including revision information
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Speed capability
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Fan status
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Power supply status
-
 .RE
-
-.IP
-This operation also outputs a summary of various configuration settings for each switch within a fabric.
-.TP 10
-hwvpd
-
-Queries the switches and displays the Vital Product Data (VPD) including:
-
-.RS
-
-.IP \(bu
-Serial number
-.IP \(bu
-Part number
-.IP \(bu
-Model name
-.IP \(bu
-Hardware version
-.IP \(bu
-Manufacturer
-.IP \(bu
-Product description
-.IP \(bu
-Manufacturer ID
-.IP \(bu
-Manufacture date
-.IP \(bu
-Manufacture time
-
+.sp
+This operation also outputs a summary of various configuration settings for each switch within a fabric\&.
+.sp
+For example, in a fabric with seven switches, a report similar to the following is displayed\&.
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+Summary:
+        count \- info
+        7 \- Capability:QDR
+        7 \- Fan 1 status:Normal/Normal
+        7 \- Fan 2 status:Normal/Normal
+        6 \- F/W ver:6\&.0\&.2\&.0\&.28
+        1 \- F/W ver:6\&.1\&.0\&.0\&.72
+        7 \- H/W pt num:220058\-004\-E
+        7 \- H/W ver:004\-E
+        7 \- PS1 Status:N/A
+        7 \- PS2 Status:ENGAGED
+.fi
+.if n \{\
 .RE
-
-.TP 10
-ping
-
-Issues an inband packet to the switches to test for presence and reports on presence/non-presence of each selected switch.
-
-.TP 10
-.BR
-
+.\}
+.RE
 .PP
-
-.B NOTE:
-It is not necessary to supply a password (using -S) for this operation.
-
-.TP 10
+hwvpd
+.RS 4
+Queries the switches and displays the Vital Product Data (VPD) including:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Serial number
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Part number
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Model name
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Hardware version
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Manufacturer
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Product description
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Manufacturer ID
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Manufacture date
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Manufacture time
+.RE
+.RE
+.PP
+ping
+.RS 4
+Issues an in\-band packet to the switches to test for presence and reports on presence/non\-presence of each selected switch\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+It is not necessary to supply a password (using
+\-S) for this operation\&.
+.sp .5v
+.RE
+.RE
+.PP
 fwverify
-
-Verifies the integrity of the firmware images in the EEPROMs of the selected switches.
-
-.TP 10
+.RS 4
+Verifies the integrity of the firmware images in the
+EEPROMs of the selected switches\&.
+.RE
+.PP
 getconfig
-
-Gets port configurations of an externally managed switch. This operation also outputs a summary of various configuration settings for each switch within a fabric. For example, in a fabric with seven switches, a report similar to the following is displayed.
-
-.IP
-This summary helps determine if all switches have the same configuration, and if not, indicates how many have each value. If some of the values are not as expected, view the test.res file to identify which switches have the undesirable values.
+.RS 4
+Gets port configurations of an externally managed switch\&. This operation also outputs a summary of various configuration settings for each switch within a fabric\&. For example, in a fabric with seven switches, a report similar to the following is displayed\&.
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+Summary:
+        count \- configuration
+        7 \- Link Speed :  2\&.5\-10Gb
+        1 \- Link Width :  1\-8x
+        6 \- Link Width :  4x
+.fi
+.if n \{\
+.RE
+.\}
+.sp
+This summary helps determine if all switches have the same configuration, and if not, indicates how many have each value\&. If some of the values are not as expected, view the
+test\&.res
+file to identify which switches have undesirable values\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

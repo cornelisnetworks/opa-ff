@@ -1,125 +1,168 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opadownloadall 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opadownloadall
-
-
+'\" t
+.\"     Title: opadownloadall
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPADOWNLOADALL" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opadownloadall \- \fB(OPA100 only) \fRCopies one or more files to a group of hosts from a system\&.
+.SH "SYNTAX"
+.HP \w'\fBopadownloadall\fR\ 'u
+\fBopadownloadall\fR [\-rp] [\-f\ \fIhostfile\fR] [\-d\ \fIdownload_dir\fR] [\-h\ \*(Aq\fIhost\fR\*(Aq] [\-u\ \fIuser\fR] \fIsource_file\fR... \fIdest_file\fR
+.SH "DESCRIPTION"
 .PP
-
-\fB(Linux)\fR
-Copies one or more files to a group of hosts from a system. Since the file contents to copy may be different for each host, a separate directory on this system is used for the source files for each host. This can also be used in conjunction with opauploadall to upload a host-specific configuration file, edit it for each host, and download the new version to all the hosts.
+Since the file contents to copy may be different for each host, a separate directory on this system is used for the source files for each host\&. This can also be used in conjunction with
+opauploadall
+to upload a host\-specific configuration file, edit it for each host, and download the new version to all the hosts\&.
+.SH "OPTIONS"
 .PP
-
-.B NOTE:
-The tool opadownloadall can only copy from this system to a group of hosts in the cluster. To copy files from hosts in the cluster to this host, use opauploadall.
-
-
-.SH Syntax
-opadownloadall [-rp] [-f  \fIhostfile\fR] [-d  \fIdownload\(uldir\fR] [-h \[aq]\fIHOSTS\fR\[aq]]
-.br
-[-u  \fIuser\fR]
-source\(ulfile ...  \fIdest\(ulfile\fR
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--r
-
-Performs recursive download of directories.
-
-.TP 10
--p
-
-Performs copy in parallel on all hosts.
-
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster. Default is /etc/opa/hosts.
-
-.TP 10
--d \fIdownload\(uldir\fR
-
-Specifies the directory to download files from. Default is downloads. If not specified, the environment variable \fBDOWNLOADS\(ulDIR\fR is used. If that is not exported, the default is used.
-
-.TP 10
--h \fIHOSTS\fR
-
-Specifies the list of hosts to download files to.
-
-.TP 10
--u \fIuser\fR
-
-Specifies the user to perform the copy. Default is the current user code.
-
-.TP 10
-.BR
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
 .PP
-
-.B NOTE:
-The user@ style syntax cannot be used in the arguments to opadownloadall.
-
-
-.TP 10
-\fIsource\(ulfile\fR
-
-Specifies the list of source files to copy from the system.
-
-.IP
-The option  \fIsource\(ulfile\fR is relative to  \fIdownload\(uldir\fR/\fIhostname\fR. A local directory within \fIdownload\(uldir\fR/ must exist for each host being downloaded to. Each downloaded file is copied from  \fIdownload\(uldir\fR/\fIhostname\fR/\fIsource\(ulfile\fR.
-.TP 10
-\fIdest\(ulfile\fR
-
-Specifies the name of the file or directory on the destination hosts to copy to.
-
-.IP
-If more than one source file is specified, \fIdest\(ulfile\fR is treated as a directory name. The given directory must already exist on the destination host. The copy fails for hosts where the directory does not exist.
-.SH Example
-opadownloadall -h \[aq]arwen elrond\[aq] irqbalance vncservers /etc
+\-r
+.RS 4
+Performs recursive download of directories\&.
+.RE
+.PP
+\-p
+.RS 4
+Performs copy in parallel on all hosts\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts\&.
+.RE
+.PP
+\-d \fIdownload_dir\fR
+.RS 4
+Specifies the directory from which to download files\&. Default is
+downloads\&. If not specified, the environment variable
+DOWNLOADS_DIR
+is used\&. If that is not exported, the default is used\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to download files to\&.
+.RE
+.PP
+\-u \fIuser\fR
+.RS 4
+Specifies the user to perform the copy\&. Default is the current user code\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-
-# Copies two files to 2 hosts
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-
-.br
-
-opadownloadall -p irqbalance vncservers /etc
-.br
-
+The
+user@
+style syntax cannot be used in the arguments to
+opadownloadall\&.
+.sp .5v
+.RE
+.RE
+.PP
+\fIsource_file\fR
+.RS 4
+Specifies the list of source files to copy from the system\&.
+.sp
+The option
+source_file
+is relative to
+download_dir/hostname\&. A local directory within
+download_dir/
+must exist for each host being downloaded to\&. Each downloaded file is copied from
+download_dir/hostname/source_file\&.
+.RE
+.PP
+\fIdest_file\fR
+.RS 4
+Specifies the name of the file or directory on the destination hosts to copy to\&.
+.sp
+If more than one source file is specified,
+dest_file
+is treated as a directory name\&. The given directory must already exist on the destination host\&. The copy fails for hosts where the directory does not exist\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opadownloadall \-h \*(Aqarwen elrond\*(Aq irqbalance vncservers /etc
+# Copies two files to two hosts 
+opadownloadall \-p irqbalance vncservers /etc
 # Copies two files to all hosts
-.SH Environment Variables
-
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBHOSTS\fR
-
-List of hosts; used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts; used in absence of -f and -h.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-When the -p option is used, the maximum concurrent operations are performed.
-
-.TP 10
-\fBDOWNLOADS\(ulDIR\fR
-
-Directory to download from, used in absence of -d.
+.PP
+HOSTS
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+HOSTS_FILE
+.RS 4
+File containing list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+FF_MAX_PARALLEL
+.RS 4
+When the
+\-p
+option is used, the maximum concurrent operations are performed\&.
+.RE
+.PP
+DOWNLOADS_DIR
+.RS 4
+Directory to download from, used in absence of
+\-d\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

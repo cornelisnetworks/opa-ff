@@ -1,911 +1,996 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opasaquery 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
+'\" t
+.\"     Title: opasaquery
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPASAQUERY" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opasaquery \- Performs various queries of the subnet manager/subnet agent and provides detailed fabric information\&.
+.SH "SYNTAX"
+.HP \w'\fBopasaquery\fR\ 'u
+\fBopasaquery\fR [\-v] [\-I] [\-h\ \fIhfi\fR|\-b\ \fIaddr\fR] [\-p\ \fIport\fR] [\-\-timeout] [\-x\ \fIsrc_gid\fR] [\-T\ \fIssl_params\fR] [\-l\ \fIlid\fR] [\-t\ \fInodetype\fR] [\-s\ \fIguid\fR] [\-n\ \fIguid\fR] [\-g\ \fIguid\fR] [\-k\ \fIpkey\fR] [\-i\ \fIvfIndex\fR] [\-S\ \fIserviceId\fR] [\-L\ \fIsl\fR] [\-u\ \fIgid\fR] [\-m\ \fIgid\fR] [\-d\ \fIdesc_name\fR] [\-D\\ \&\fIdg_name\fR] [\-P\ \*(Aq\fIguid\ guid\fR\*(Aq] [\-G\ \*(Aq\fIgid\ gid\fR\*(Aq] [\-H\ \*(Aq\fImask\fR\*(Aq] [\-o\ \fItype\fR]
+.SH "DESCRIPTION"
+.PP
+opareport
+and
+opareports
+from
+OPX Software
+can provide a more powerful tool\&. In some cases,
 opasaquery
-
-
+is preferred, especially when dealing with virtual fabrics, service records, and multicast\&.
 .PP
-
-\fB(All)\fR
-Performs various queries of the subnet manager/subnet agent and provides detailed fabric information.
+By default,
+opasaquery
+uses the first active port on the local system\&. However, if the node is connected to more than one fabric (for example, a subnet), the
+SuperNIC
+and port may be specified to select the fabric whose
+SA
+is to be queried\&.
+.SH "OPTIONS"
 .PP
-opareport and opareports from the Intel(R) Omni-Path Fabric Suite can provide a more powerful tool. In some cases, opasaquery is preferred, especially when dealing with virtual fabrics, service records, and multicast.
-.PP
-By default, opasaquery uses the first active port on the local system. However, if the node is connected to more than one fabric (for example, a subnet), the Intel(R) Omni-Path Host Fabric Interface (HFI) and port may be specified to select the fabric whose SA is to be queried.
-.SH Syntax
-opasaquery [-v [-v] [-v]] [-I] [-h  \fIhfi\fR|-b  \fIaddr\fR] [-p  \fIport\fR] [--timeout]
-.br
-[-x  \fIgid\fR] [-E]
-[-T  \fIssl\(ulparams\fR] [-o  \fItype\fR] [-l  \fIlid\fR] [-t  \fItype\fR] [-s  \fIguid\fR]
-.br
-[-n  \fIguid\fR]
-[-g  \fIguid\fR] [-k  \fIpkey\fR] [-i  \fIvfIndex\fR] [-S  \fIserviceId\fR] [-L  \fIsl\fR]
-.br
-[-u  \fIgid\fR]
-[-m  \fIgid\fR] [-d  \fInodeDescription\fR]  [-D  \fIdg\(ulname\fR]  [-P \[aq]\fIguid guid\fR\[aq]]
-.br
-[-G \[aq]\fIgid gid\fR\[aq]]
-[-H  \fImask\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--v/--verbose
-
-Returns verbose output. A second invocation activates openib debugging, a third invocation activates libibumad debugging.
-
-.TP 10
--I/--IB
-
-Issues query in legacy InfiniBand* format.
-
-.TP 10
--h/--hfi \fIhfi\fR
-
-Specifies the HFI, numbered 1..n. Using 0 specifies that the -p \fIport\fR port is a system-wide port number. Default is 0.
-
-.TP 10
--b/--oob \fIaddress\fR
-
-Specifies Out-of-Band address of node running the FE. Can be either hostname, IPv4, or IPv6 address. Default is "127.0.0.1".
-
-.TP 10
--p/--port \fIport\fR
-
-Specifies the port.
-.RS
-
-.IP \(bu
-In-band: numbered 1..n. Using 0 specifies first active port. Default is 0.
-.IP \(bu
-Out-of-band: Port FE is listening on. Default is 3245.
-
+\-\-help
+.RS 4
+Produces full help text\&.
 .RE
-
-
-.TP 10
---timeout
-
-Specifies the timeout (wait time for response) in ms. Default is 1000 ms.
-
-.TP 10
--x/--source-gid \fIsrc\(ulgid\fR
-
-Specifies the source GID of the local GID (This is required for most Path and Trace Record Queries when Out-of-Band.)
-
-.TP 10
--E/--feEsm
-
-Specifies the ESM FE.
-
-.TP 10
--T/--ssl-params \fIfile\fR
-
-Specifies the SSL/TLS parameters XML file. Default is /etc/opa/opamgt\(ultls.xml.
-
-.TP 10
--o \fItype\fR
-
-Output type for query. Default is node. See
-\fIOutput Types\fR
-for details.
-
-.TP 10
--l/--lid \fIlid\fR
-
-Query a specific LID.
-
-.TP 10
--t/--type \fInode\(ultype\fR
-
-Queries by node type. See
-\fINode Types\fR
-for details.
-
-.TP 10
--s/--sysguid \fIsystem\(ulimage\(ulguid\fR
-
-Queries by system image GUID.
-
-.TP 10
--n/--nodeguid \fInode\(ulguid\fR
-
-Queries by node GUID.
-
-.TP 10
--g/--portguid \fIport\(ulguid\fR
-
-Queries by port GUID.
-
-.TP 10
--k/--pkey \fIpkey\fR
-
-Queries a specific PKey.
-
-.TP 10
--i/--vfindex \fIvfIndex\fR
-
-Queries a specific vfindex.
-
-.TP 10
--S/--serviceId \fIserviceId\fR
-
-Queries a specific service ID.
-
-.TP 10
--L/--SL \fISL\fR
-
-Queries by service level.
-
-.TP 10
--u/--portgid \fIport\(ulgid\fR
-
-Queries by port GID. See
-\fIGIDs\fR
-for details.
-
-.TP 10
--m/--mcgid \fImulticast\(ulgid\fR
-
-Queries by multicast GID. See
-\fIGIDs\fR
-for details.
-
-.TP 10
--d/--desc \fInode\(uldescription\fR
-
-Queries by node name/description.
-
-.TP 10
--D/--dgname \fIdg\(ulname\fR
-
-Queries by device group name/description
-
-.TP 10
--P/--guidpair \fIguid guid\fR
-
-Queries by a pair of port GUIDs.
-
-.TP 10
--G/--gidpair \fIgid gid\fR
-
-Queries by a pair of GIDs. See
-\fIGIDs\fR
-for details.
-
-
-.SH -h and -p options permit a variety of selections:
-
-.TP 10
--h 0
-
-First active port in system (Default).
-
-.TP 10
--h 0 -p 0
-
-First active port in system.
-
-.TP 10
--h \fIx\fR
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h \fIx\fR \fI\fR-p 0
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h 0 -p \fIy\fR
-
-Port \fIy\fR within system (no matter which ports are active).
-
-.TP 10
--h \fIx\fR \fI\fR-p \fIy\fR
-
-HFI \fIx\fR, port \fIy\fR.
-
-.SH Node Types
-
-.TP 10
-fi
-
-Fabric Interface
-
-.TP 10
-sw
-
-Switch
-
-.SH GIDs
-
 .PP
-Specifies a 64-bit subnet and 64-bit interface ID in the form:
+\-v/\-\-verbose
+.RS 4
+Returns verbose output\&. A second invocation activates
+openib
+debugging, a third invocation activates
+libibumad
+debugging\&.
+.RE
+.PP
+\-I/\-\-IB
+.RS 4
+Issues query in legacy
+InfiniBand
+format\&.
+.RE
+.PP
+\-h/\-\-hfi \fIhfi\fR
+.RS 4
+Specifies the
+SuperNIC, numbered 1\&.\&.n\&. Using 0 specifies that the
+\-p \fIport\fR
+port is a system\-wide port number\&. Default is 0\&.
+.RE
+.PP
+\-b/\-\-oob \fIaddress\fR
+.RS 4
+Specifies Out\-of\-Band address of node running the
+FE\&. Can be either hostname, IPv4, or IPv6 address\&. Default is "127\&.0\&.0\&.1"\&.
+.RE
+.PP
+\-p/\-\-port \fIport\fR
+.RS 4
+Specifies the port\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+In\-band: Numbered 1\&.\&.n\&. Using 0 specifies first active port\&. Default is 0\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Out\-of\-band: Port FE is listening on\&. Default is 3245\&.
+.RE
+.RE
+.PP
+\-\-timeout
+.RS 4
+Specifies the timeout (wait time for response) in ms\&. Default is 1000 ms\&.
+.RE
+.PP
+\-x/\-\-source\-gid \fIsrc_gid\fR
+.RS 4
+Specifies the source
+GID
+of the local GID\&. This is required for most Path and Trace Record Queries when Out\-of\-Band\&.
+.RE
+.PP
+\-T/\-\-ssl\-params \fIfile\fR
+.RS 4
+Specifies the
+SSL/TLS
+parameters XML file\&. Default is
+/etc/opa/opamgt_tls\&.xml\&.
+.RE
+.PP
+\-l/\-\-lid \fIlid\fR
+.RS 4
+Queries a specific
+LID\&.
+.RE
+.PP
+\-t/\-\-type \fInode_type\fR
+.RS 4
+Queries by node type\&. See
+Node Types
+for details\&.
+.RE
+.PP
+\-s/\-\-sysguid \fIguid\fR
+.RS 4
+Queries by system image
+GUID\&.
+.RE
+.PP
+\-n/\-\-nodeguid \fIguid\fR
+.RS 4
+Queries by node GUID\&.
+.RE
+.PP
+\-g/\-\-portguid \fIguid\fR
+.RS 4
+Queries by port GUID\&.
+.RE
+.PP
+\-k/\-\-pkey \fIpkey\fR
+.RS 4
+Queries a specific
+PKey\&.
+.RE
+.PP
+\-i/\-\-vfindex \fIvfIndex\fR
+.RS 4
+Queries a specific vfindex\&.
+.RE
+.PP
+\-S/\-\-serviceId \fIserviceId\fR
+.RS 4
+Queries a specific service ID\&.
+.RE
+.PP
+\-L/\-\-SL \fISL\fR
+.RS 4
+Queries by service level\&.
+.RE
+.PP
+\-u/\-\-portgid \fIgid\fR
+.RS 4
+Queries by port GID\&. See
+GIDs
+for details\&.
+.RE
+.PP
+\-m/\-\-mcgid \fIgid\fR
+.RS 4
+Queries by multicast GID for switches\&. See
+GIDs
+for details\&.
+.RE
+.PP
+\-d/\-\-desc \fIname\fR
+.RS 4
+Queries by node name/description\&.
+.RE
+.PP
+\-D/\-\-dgname \fIname\fR
+.RS 4
+Queries by device group name/description
+.RE
+.PP
+\-P/\-\-guidpair \*(Aq\fIguid guid\fR\*(Aq
+.RS 4
+Queries by a pair of port GUIDs\&.
+.RE
+.PP
+\-G/\-\-gidpair \*(Aq\fIgid gid\fR\*(Aq
+.RS 4
+Queries by a pair of GIDs\&. See
+GIDs
+for details\&.
+.RE
+.PP
+\-H \fImask\fR
+.RS 4
+Queries by link condition\&. The following shows Mask: Condition\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x1: slowlinks
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x2: misconfiglinks
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x3: misconnlinks
+.RE
+.RE
+.PP
+\-o \fItype\fR
+.RS 4
+Output type for query\&. Default is
+node\&. See
+Node Types
+for details\&.
+.RE
+.SS "\-h and \-p options permit a variety of selections:"
+.PP
+\fB\-h 0\fR
+.RS 4
+First active port in the system (Default)\&.
+.RE
+.PP
+\fB\-h 0 \-p 0\fR
+.RS 4
+First active port in the system\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p 0\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h 0 \-p \fR\fB\fIy\fR\fR
+.RS 4
+Port
+\fIy\fR
+within the system (no matter which ports are active)\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p \fR\fB\fIy\fR\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.SH "NODE TYPES"
+.PP
+fi
+.RS 4
+Fabric Interface
+.RE
+.PP
+sw
+.RS 4
+Switch
+.RE
+.SH "GIDS"
+.PP
+Specifies a 64\-bit subnet and 64\-bit interface ID in the form:
 .PP
 subnet:interface
-.PP
-
-.B NOTE:
-In the following example, the GID corresponds to a PortGID. In this case, the interface ID coincides with the lower 64-bits of the GUID of the card. The interface ID will be different if the GID is a MGID (that is, multicast GID). See opafm.xml for MGID examples.
-
-.PP
-
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-0xfe80000000000000:0x00117500a0000380
-
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-.SH Output Types
-
 .PP
-Default is node.
-.TP 10
+In the following example, the GID corresponds to a PortGID\&. In this case, the interface ID coincides with the lower 64\-bits of the GUID of the card\&. The interface ID will be different if the GID is a multicast GID (MGID)\&. See opafm\&.xml for MGID examples\&.
+.sp .5v
+.RE
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+0xfe80000000000000:0xd0066a00a0000380
+.fi
+.if n \{\
+.RE
+.\}
+.SH "OUTPUT TYPES"
+.PP
+Default is
+node\&.
+.PP
 classportinfo
-
-Specifies the classportinfo of the SA.
-
-.TP 10
+.RS 4
+Specifies the
+classportinfo
+of the SA\&.
+.RE
+.PP
 systemguid
-
-Lists the system image GUIDs.
-
-.TP 10
+.RS 4
+Lists the system image GUIDs\&.
+.RE
+.PP
 nodeguid
-
-Lists the node GUIDs.
-
-.TP 10
+.RS 4
+Lists the node GUIDs\&.
+.RE
+.PP
 portguid
-
-Lists the port GUIDs.
-
-.TP 10
+.RS 4
+Lists the port GUIDs\&.
+.RE
+.PP
 lid
-
-Lists the LIDs.
-
-.TP 10
+.RS 4
+Lists the LIDs\&.
+.RE
+.PP
 desc
-
-Lists the node descriptions/names.
-
-.TP 10
+.RS 4
+Lists the node descriptions/names\&.
+.RE
+.PP
 path
-
-Lists the path records.
-
-.TP 10
+.RS 4
+Lists the path records\&.
+.RE
+.PP
 node
-
-Lists the node records.
-
-.TP 10
+.RS 4
+Lists the node records\&.
+.RE
+.PP
 portinfo
-
-Lists the port info records.
-
-.TP 10
+.RS 4
+Lists the port info records\&.
+.RE
+.PP
 sminfo
-
-Lists the SM info records.
-
-.TP 10
+.RS 4
+Lists the
+SM
+info records\&.
+.RE
+.PP
 swinfo
-
-Lists the switch info records.
-
-.TP 10
+.RS 4
+Lists the switch info records\&.
+.RE
+.PP
 link
-
-Lists the link records.
-
-.TP 10
+.RS 4
+Lists the link records\&.
+.RE
+.PP
 scsc
-
-Lists the SC to SC mapping table records.
-
-.TP 10
+.RS 4
+Lists the
+SC
+to SC mapping table records\&.
+.RE
+.PP
 slsc
-
-Lists the SL to SC mapping table records.
-
-.TP 10
+.RS 4
+Lists the
+SL
+to SC mapping table records\&.
+.RE
+.PP
 scsl
-
-Lists the SC to SL mapping table records.
-
-.TP 10
+.RS 4
+Lists the SC to SL mapping table records\&.
+.RE
+.PP
 scvlt
-
-Lists the SC to VLt table records.
-
-.TP 10
+.RS 4
+Lists the SC to VLt table records\&.
+.RE
+.PP
 scvlr
-
-Lists the SC to VLr table records.
-
-.TP 10
+.RS 4
+Lists the SC to VLr table records\&.
+.sp
+\fBNOTE:\fR
+This output type is not supported for
+SuperNICs\&.
+.RE
+.PP
 scvlnt
-
-Lists the SC to VLnt table records.
-
-.TP 10
+.RS 4
+Lists the SC to VLnt table records\&.
+.RE
+.PP
+sitscvlt
+.RS 4
+Lists the Sit to SC to VLt table records\&.
+.RE
+.PP
+vlid
+.RS 4
+Lists the
+LIDs
+assigned to IBTA Annex A18 VPorts (derived from the VPortInfoRecord query; VPort0, which shares the physical port
+LID,
+is not listed)\&. Use
+\-o lid
+to list the physical port
+LIDs\&. With
+\-l
+the LID may be a VPort
+LID
+(lists that LID) or the
+LID
+of a physical port (lists the VPort
+LIDs
+of that port)\&.
+.RE
+.PP
+vlink
+.RS 4
+Lists the physical links that have IBTA Annex A18 VPorts on at least one end, followed by the VPorts that share each link endpoint (index,
+LID,
+GUID
+and
+PortState)\&. IBTA Annex A18 defines no VPort link record because VPorts share the link of their physical port, and the
+LinkRecord
+describes physical links only\&. This output is therefore a client\-side join of the
+LinkRecord
+and
+VPortInfoRecord
+queries; \-o link
+is unchanged\&. When
+\-l
+is given with the
+LID
+of a VPort, the links of the physical port that VPort belongs to are listed\&.
+.RE
+.PP
+vinfo
+.RS 4
+Lists the IBTA Annex A18 VirtualizationInfo records (one per virtualization\-capable physical port)\&.
+.RE
+.PP
+vnodeinfo
+.RS 4
+Lists the IBTA Annex A18 VNode records (VNodeInfo and VNodeDescription of each VPort\*(Aqs virtual HCA)\&.
+.RE
+.PP
+vportinfo
+.RS 4
+Lists the IBTA Annex A18 VPortInfo records\&.
+.RE
+.PP
+vportguidinfo
+.RS 4
+Lists the IBTA Annex A18 VPortGUIDInfo records\&.
+.RE
+.PP
+vpkey
+.RS 4
+Lists the IBTA Annex A18 VPort partition (P\-Key) table records\&.
+.RE
+.PP
 vlarb
-
-Lists the VL arbitration table records.
-
-.TP 10
+.RS 4
+Lists the VL arbitration table records\&.
+.RE
+.PP
+bwarb
+.RS 4
+Lists the BW arbitration table records\&.
+.RE
+.PP
 pkey
-
-Lists the PKey table records.
-
-.TP 10
+.RS 4
+Lists only the PKey blocks that correspond to Virtual Fabrics (VFs) configured with a unique PKey in
+opafm\&.xml
+configuration file\&.
+.sp
+\fBNOTE:\fR
+To see the full hardware PKey table capacity independent of
+Fabric Manager
+configuration, use
+opasmaquery \-o pkey\&.
+.RE
+.PP
 service
-
-Lists the service records.
-
-.TP 10
+.RS 4
+Lists the service records\&.
+.RE
+.PP
 mcmember
-
-Lists the multicast member records.
-
-.TP 10
+.RS 4
+Lists the multicast member records\&.
+.RE
+.PP
 inform
-
-Lists the inform info records.
-
-.TP 10
+.RS 4
+Lists the inform info records\&.
+.RE
+.PP
 linfdb
-
-Lists the switch linear forwarding database (FDB) records.
-
-.TP 10
+.RS 4
+Lists the switch linear forwarding database (FDB) records\&.
+.RE
+.PP
+hierfdb
+.RS 4
+Lists the switch hierarchical FDB records\&.
+.RE
+.PP
+hiercont
+.RS 4
+Lists the switch hierarchical control records\&.
+.RE
+.PP
+hiertabsel
+.RS 4
+Lists the switch hierarchical table select records\&.
+.RE
+.PP
+hieroverride
+.RS 4
+Lists the switch hierarchical override records\&.
+.RE
+.PP
+hierboverride
+.RS 4
+Lists the switch hierarchical BCAM override records\&.
+.RE
+.PP
 mcfdb
-
-Lists the switch multicast FDB records.
-
-.TP 10
+.RS 4
+Lists the switch multicast FDB records\&.
+.RE
+.PP
 trace
-
-Lists the trace records.
-
-.TP 10
+.RS 4
+Lists the trace records\&.
+.RE
+.PP
 vfinfo
-
-Lists the vFabrics.
-
-.TP 10
+.RS 4
+Lists the vFabrics\&.
+.RE
+.PP
 vfinfocsv
-
-Lists the vFabrics in CSV format.
-
-.TP 10
+.RS 4
+Lists the vFabrics in CSV format\&.
+.RE
+.PP
 vfinfocsv2
-
-Lists the vFabrics in CSV format with enums.
-
-.TP 10
+.RS 4
+Lists the vFabrics in CSV format with enums\&.
+.RE
+.PP
 fabricinfo
-
-Specifies the summary of fabric devices.
-
-.TP 10
+.RS 4
+Specifies the summary of fabric devices\&.
+.RE
+.PP
 quarantine
-
-Lists the quarantined nodes.
-
-.TP 10
+.RS 4
+Lists the quarantined nodes\&.
+.RE
+.PP
 conginfo
-
-Lists the Congestion Info Records.
-
-.TP 10
+.RS 4
+Lists the Congestion Info Records\&.
+.RE
+.PP
 swcongset
-
-Lists the Switch Congestion Settings.
-
-.TP 10
+.RS 4
+Lists the Switch Congestion Settings\&.
+.RE
+.PP
+hficongcrtlexch
+.RS 4
+Lists the
+SuperNIC
+congestion control exchange\&.
+.RE
+.PP
+swcongexch
+.RS 4
+Lists the switch congestion exchange settings\&.
+.RE
+.PP
+swtelemexch
+.RS 4
+Lists the switch telemetry exchange settings\&.
+.RE
+.PP
 swportcong
-
-Lists the Switch Port Congestion Settings.
-
-.TP 10
+.RS 4
+Lists the Switch Port Congestion Settings\&.
+.RE
+.PP
 hficongset
-
-Lists the HFI Congestion Settings.
-
-.TP 10
+.RS 4
+Lists the
+SuperNIC
+Congestion Settings\&.
+.RE
+.PP
 hficongcon
-
-Lists the HFI Congestion Control Settings.
-
-.TP 10
+.RS 4
+Lists the
+SuperNIC
+Congestion Control Settings\&.
+.RE
+.PP
 bfrctrl
-
-Lists the buffer control tables.
-
-.TP 10
+.RS 4
+Lists the buffer control tables\&.
+.RE
+.PP
 cableinfo
-
-Lists the Cable Info records.
-
-.TP 10
+.RS 4
+Lists the Cable Info records\&.
+.RE
+.PP
 portgroup
-
-Lists the AR Port Group records.
-
-.TP 10
+.RS 4
+Lists the
+AR
+Port Group records\&.
+.RE
+.PP
 portgroupfdb
-
-Lists the AR Port Group FWD records.
-
-.TP 10
+.RS 4
+Lists the AR Port Group FWD records\&.
+.RE
+.PP
 dglist
-
-Lists the Device Group Names.
-
-.TP 10
+.RS 4
+Lists the Device Group Names\&.
+.RE
+.PP
 dgmember
-
-Lists the Device Group records.
-
-.TP 10
+.RS 4
+Lists the Device Group records\&.
+.RE
+.PP
 dtree
-
-Lists the Device Tree records.
-
-.TP 10
+.RS 4
+Lists the Device Tree records\&.
+.RE
+.PP
 swcost
-
-Lists the switch cost records.
-
+.RS 4
+Lists the switch cost records\&.
+.RE
 .PP
-The vfinfocsv and vfinfocsv2 output formats are designed to make it easier to script vfinfo queries. One line is output per vFabric of the form:
-.PP
-
-.br
-
-.br
+The
+vfinfocsv
+and
+vfinfocsv2
+output formats are designed to make it easier to script vfinfo queries\&. One line is output per vFabric of the form:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 name:index:pkey:sl:mtu:rate:optionflag::mcastSl
-
-.br
-
+.fi
+.if n \{\
+.RE
+.\}
 .PP
-The only difference between these two formats is how the MTU and rate are output. vfinfocsv outputs MTU and rate in human/text readable format. vfinfocsv2 outputs MTU and rate as enumerations defined for the SMA protocol. The opagetvf command is based on this capability of opasaquery. For more information, see
-\fIopagetvf\fR
-.
-.SH Example
-opasaquery -o desc -t fi
-
-.SH Input Options vs. Output Permitted
-
+The only difference between these two formats is how the MTU and rate are output\&.
+vfinfocsv
+outputs MTU and rate in human/text readable format\&.
+vfinfocsv2
+outputs MTU and rate as enumerations defined for the
+SMA
+protocol\&. The
+opagetvf
+command is based on this capability of
+opasaquery\&. For more information, see
+opagetvf\&.opagetvf
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opasaquery \-o desc \-t fi
+.fi
+.if n \{\
+.RE
+.\}
+.SH "NOTES"
 .PP
-The following list shows the input (assorted query by options) and outputs (-o) that are permitted.
-.TP 10
+The following list shows the input (assorted query by options) and outputs (\-o) that are permitted or not permitted\&.
+.PP
 None
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, path, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, vfinfo, vfinfocsv, vfinfocsv2, scsc, slsc, scvlt, scnlmt, linfdb, classportinfo, fabricinfo, quarantine, conginfo, swcongset, swportcong, hficongset, hficongcon, bfrctl, cableinfo, portgroup, portgroupfdb, dglist, dgmember, dtree
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 trace
-
 .RE
-
-
-.TP 10
--t \fInode\(ultype\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-t \fInodetype\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node, dglist, dgmember, dtree
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 portinfo, sminfo, swinfo, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, trace, vfinfo, vfinfocsv, vfinfocsv2
-
 .RE
-
-
-.TP 10
--l \fIlid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
-systemguid, nodeguid, portguid, lid, desc, path, node, portinfo, swinfo, slvl, vlarb, pkey, mcmember, linfdb, mcfdb, dgmember, dtree
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-l \fIlid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
+systemguid, nodeguid, portguid, lid, desc, path, node, portinfo, swinfo, vlarb, pkey, mcmember, linfdb, mcfdb, dgmember, dtree
+.RE
+.PP
+\-o not permitted
+.RS 4
 sminfo, link, inform, service, trace, vfinfo, vfinfocsv, vfinfocsv2, dglist
-
 .RE
-
-
-.TP 10
--k \fIpkey\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-k \fIpkey\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 mcmember, path, vfinfo, vfinfocsv, vfinfocsv2
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemimageguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--i
-\fIvfindex\fR
-
-
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-i \fIvfindex\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 vfinfo, vfinfocsv, vfinfocsv2
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemimageguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--s \fIsystem\(ulimage\(ulguid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-s \fIsystem_image_guid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, trace, vfinfo, vfinfocsv, vfinfocsv2, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--n \fInode\(ulguid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-n \fInode_guid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, trace, vfinfo, vfinfocsv, vfinfocsv2, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--g \fIport\(ulguid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-g \fIport_guid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, path, node, trace, dgmember
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 portinfo, sminfo, swinfo, link, vlarb, pkey, linfdb, mcfdb, vfinfo, vfinfocsv, vfinfocsv2, dglist, dtree, service, mcmember, inform
-
 .RE
-
-
-.TP 10
--u \fIport\(ulgid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-u \fIport_gid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 path, service, mcmember, inform, trace
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, linfdb, mcfdb, vfinfo, vfinfocsv, vfinfocsv2, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--m \fImulticast\(ulgid\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-m \fImulticast_gid\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 mcmember, vfinfo, vfinfocsv, vfinfocsv2
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, path, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, inform, linfdb, mcfdb, trace, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--d \fInode\(uldescription\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-d \fInode_description\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node, dgmember
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 trace, dglist, dtree
-
 .RE
-
-
-.TP 10
--D \fIdg\(ulname\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-D \fIdg_name\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 dgmember
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, path, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, inform, linfdb, mcfdb, trace, dglist, dtree
-
 .RE
-
-
-.TP 10
--P \fIport\(ulguid\(ulpair\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-P \fIport_guid_pair\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 path, trace
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--S \fIserviceId\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-S \fIserviceId\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 path, vfinfo, vfinfocsv, vfinfocsv2, service
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemimageguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--L \fISL\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-L \fISL\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 path, vfinfo, vfinfocsv, vfinfocsv2
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemimageguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--G \fIgid\(ulpair\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
+.RE
+.PP
+\-G \fIgid_pair\fR
+.RS 4
+.PP
+\-o permitted
+.RS 4
 path, trace
-
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
+.PP
+\-o not permitted
+.RS 4
 systemguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, dglist, dgmember, dtree
-
 .RE
-
-
-.TP 10
--a \fIport\(ulguid\(ullist\fR
-
-
-.RS
-.TP 10
-
+.RE
+.SH "EXAMPLE"
 .sp
--o output permitted
-path
-
+.if n \{\
+.RS 4
+.\}
+.nf
+opasaquery \-o desc \-t fi
+.fi
+.if n \{\
 .RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
-systemguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, trace, dglist, dgmember, dtree
-
-.RE
-
-
-.TP 10
--A \fIgid\(ullist\fR
-
-
-.RS
-.TP 10
-
-.sp
--o output permitted
-path
-
-.RE
-
-.RS
-.TP 10
-
-.sp
--o output not permitted
-systemguid, nodeguid, portguid, lid, desc, node, portinfo, sminfo, swinfo, link, vlarb, pkey, service, mcmember, inform, linfdb, mcfdb, trace, dglist, dgmember, dtree
-
-.RE
-
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,107 +1,171 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opagenesmchassis 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opagenesmchassis
-
-
+'\" t
+.\"     Title: opagenesmchassis
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAGENESMCHASSIS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opagenesmchassis \- \fB(OPA100 only) \fRGenerates a list of chassis IPv4 and IPv6 addresses and/or TCP names where the Embedded Subnet Manager (ESM) is running, in a format acceptable for inclusion in the /etc/opa/esm_chassis file\&.
+.SH "SYNTAX"
+.HP \w'\fBopagenesmchassis\fR\ 'u
+\fBopagenesmchassis\fR [\-u\ user] [\-S] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR]
+.SH "DESCRIPTION"
 .PP
-Generates a list of chassis IPv4 and IPv6 addresses and/or TCP names where the Embedded Subnet Manager (ESM) is running, in a format acceptable for inclusion in the /etc/opa/esm\(ulchassis file. This tool uses opagenchassis output to iterate through all the chassis.
-.SH Syntax
-opagenesmchassis [-u user] [-S] [-t  \fIportsfile\fR] [-p  \fIports\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--u \fIuser\fR
-
-Performs command as user. For chassis, the default is admin.
-.TP 10
--S
-
-Securely prompts for password for user on chassis.
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with a list of local HFI ports used to access fabric(s) for analysis.
-.br
-Default is /etc/opa/ports
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+This tool uses
+opagenchassis
+output to iterate through all the chassis\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-u \fIuser\fR
+.RS 4
+Performs command as a specific user\&. For chassis, the default user is
+admin\&.
+.RE
+.PP
+\-S
+.RS 4
+Securely prompts for password for user on chassis\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
+.RE
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.SH "EXAMPLE"
 .sp
-0:y
-Port \fIy\fR within system.
-
+.if n \{\
+.RS 4
+.\}
+.nf
+opagenesmchassis
+opagenesmchassis \-S \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
 .RE
-
-.RS
-.TP 10
-
+.\}
+.PP
+Alternatively, while editing the file, use a
+vi
+command to include the output, such as:
 .sp
-x:0
-First active port on HFI \fIx\fR.
-
+.if n \{\
+.RS 4
+.\}
+.nf
+:r! opagenesmchassis
+.fi
+.if n \{\
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
-.RE
-
-.SH Environment Variables
-
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBFF\(ulCHASSIS\(ulADMIN\(ulPASSWORD\fR
-
-Password for chassis, used in absence of -S.
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-.SH Examples
-opagenesmchassis
-.br
-
-opagenesmchassis -S -p \[aq]1:1 1:2 2:1 2:2\[aq]
 .PP
-Alternatively, while editing the file, use a vi command to include the output such as:
+\fIFF_CHASSIS_ADMIN_PASSWORD\fR
+.RS 4
+Password for chassis, used in absence of
+\-S\&.
+.RE
+.PP
+\fIPORTS\fR
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIPORTS_FILE \fR
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.SH "COPYRIGHT"
 .br
-:r! opagenesmchassis
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

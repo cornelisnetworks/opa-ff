@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -1384,6 +1385,16 @@ int wfr_capture_device_filter(const struct dirent *d) {
 	}
 	return 0;
 }
+int jkr_capture_device_filter(const struct dirent *d) {
+	int gen = -1;
+	int hfi = -1;
+	int port = -1;
+
+	if (3 == sscanf(d->d_name, "hfi%d_%d_diagpkt%d", &gen, &hfi, &port)) {
+		return ((gen == 1 && hfi >= 0 && port >= 1) ? 1 : 0);
+	}
+	return 0;
+}
 int all_capture_device_filter(const struct dirent *d) {
 	int gen = -1;
 	int hfi = -1;
@@ -1396,6 +1407,9 @@ int all_capture_device_filter(const struct dirent *d) {
 	if (2 == sscanf(d->d_name,  "ipath_capture_%02d_%02d", &hfi, &port)) {
 		return (hfi != -1 && port != -1 ? 1 : 0);
 	}
+	if (3 == sscanf(d->d_name, "hfi%d_%d_diagpkt%d", &gen, &hfi, &port)) {
+		return ((gen == 1 && hfi >= 0 && port >= 1) ? 1 : 0);
+	}
 	return 0;
 }
 
@@ -1404,6 +1418,7 @@ static char *modeToText(uint8 mode){
 	case 0: return "All";
 	case DEBUG_TOOL_MODE: return "DebugTool";
 	case WFR_MODE: return "WFR";
+	case JKR_MODE: return "JKR";
 	default: return "Unknown";
 	}
 }
@@ -1542,6 +1557,9 @@ int main (int argc, char *argv[])
 		case WFR_MODE:
 			numDevs = scandir("/dev/", &d, wfr_capture_device_filter, alphasort);
 			break;
+		case JKR_MODE:
+			numDevs = scandir("/dev/", &d, jkr_capture_device_filter, alphasort);
+			break;
 		default:
 			numDevs = scandir("/dev/", &d, all_capture_device_filter, alphasort);
 		}
@@ -1596,6 +1614,8 @@ int main (int argc, char *argv[])
 			}
 		} else if (2 == sscanf(devfile, "/dev/ipath_capture_%02d_%02d", &hfi, &port) && (hfi != -1 && port != -1)) {
 			mode = DEBUG_TOOL_MODE;
+		} else if (3 == sscanf(devfile, "/dev/hfi%d_%d_diagpkt%d", &gen, &hfi, &port) && (gen == 1 && hfi >= 0 && port >= 1)) {
+			mode = JKR_MODE;
 		} else {
 			fprintf(stderr, "opapacketcapture: Error could not determine operating mode from devfile: %s\n", devfile);
 			exit(1);

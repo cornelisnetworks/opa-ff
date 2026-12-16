@@ -1,170 +1,294 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaallanalysis 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaallanalysis
-
-
+'\" t
+.\"     Title: opaallanalysis
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAALLANALYSIS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaallanalysis \- \fB(OPA100 only) \fRPerforms the set of analysis specified in FF_ALL_ANALYSIS and can be specified for fabric, chassis, or hostsm\&.
+.SH "SYNTAX"
+.HP \w'\fBopaallanalysis\fR\ 'u
+\fBopaallanalysis\fR [\-b|\-e] [\-s] [\-d\ \fIdir\fR] [\-c\ \fIdir\fR] [\-c\ \fIfile\fR] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-F\ \fIchassisfile\fR] [\-H\ \*(Aq\fIchassis\fR\*(Aq] [\-G\ \fIesmchassisfile\fR] [\-E\ \*(Aq\fIesmchassis\fR\*(Aq] [\-T\ \fItopology_input\fR]
+.SH "OPTIONS"
 .PP
-
-\fB(All)\fR
-opaallanalysis command performs the set of analysis specified in FF\(ulALL\(ulANALYSIS and can be specified for fabric, chassis, esm, or hostsm.
-.SH Syntax
-opaallanalysis [-b|-e] [-s] [-d  \fIdir\fR] [-c  \fIfile\fR] [-t  \fIportsfile\fR]
-.br
-[-p  \fIports\fR]
-[-F \fIchassisfile\fR] [-H \[aq]\fIchassis\fR\[aq]] [-G  \fIesmchassisfile\fR]
-.br
-[-E  \fIesmchassis\fR]
-[-T  \fItopology\(ulinput\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--b
-
-Sets the baseline mode. Default is compare/check mode.
-.TP 10
--e
-
-Evaluates health only. Default is compare/check mode.
-.TP 10
--s
-
-Saves history of failures (errors/differences).
-.TP 10
--d \fIdir\fR
-
-Identifies the top-level directory for saving baseline and history of failed checks. Default is /var/usr/lib/opa/analysis
-.TP 10
--c \fIfile\fR
-
-Specifies the error thresholds configuration file. Default is /etc/opa/opamon.conf
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabric(s) for analysis. Default is /etc/opa/ports
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabric(s) for analysis. Default is the first active port. Specified as HFI:port as follows:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-b
+.RS 4
+Sets the baseline mode\&. Default is compare/check mode\&.
+.RE
+.PP
+\-e
+.RS 4
+Evaluates health only\&. Default is compare/check mode\&.
+.RE
+.PP
+\-s
+.RS 4
+Saves history of failures (errors/differences)\&.
+.RE
+.PP
+\-d \fIdir\fR
+.RS 4
+Identifies the top\-level directory for saving baseline and history of failed checks\&. Default is
+/var/usr/lib/opa/analysis\&.
+.RE
+.PP
+\-c \fIfile\fR
+.RS 4
+Specifies the error thresholds configuration file\&. Default is
+/etc/opa/opamon\&.conf\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 0:\fIy\fR
-Port \fIy\fR within system.
+.RS 4
+Port
+\fIy\fR
+within the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 \fIx\fR:0
-First active port on HFI \fIx\fR.
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 \fIx\fR:\fIy\fR
-HFI \fIx\fR, port \fIy\fR.
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
 .RE
-
-.TP 10
--F \fIchassisfile\fR
-
-Specifies the file with a chassis in a cluster. Default is /etc/opa/chassis
-.TP 10
--H \[aq]\fIchassis\fR\[aq]
-
-Specifies the list of chassis on which to execute the command.
-.TP 10
--G \fIesmchassisfile\fR
-
-Specifies the file with embedded SM chassis in the cluster. Default is /etc/opa/esm\(ulchassis
-.TP 10
--E \fIesmchassis\fR
-
-Specifies the list of embedded SM chassis to analyze.
-.TP 10
--T \fItopology\(ulinput\fR
-
-Specifies the name of topology input file to use. Any %P markers in this filename are replaced with the HFI:port being operated on, such as 0:0 or 1:2. Default is /etc/opa/topology.%P.xml. If -T NONE is specified, no topology input file is used. See
-\fIopareport\fR
-for more information.
-.SH Example
+.RE
+.PP
+\-F \fIchassisfile\fR
+.RS 4
+Specifies the file with a chassis in a cluster\&. Default is
+/etc/opa/chassis\&.
+.RE
+.PP
+\-H \*(Aq\fIchassis\fR\*(Aq
+.RS 4
+Specifies the list of chassis on which to execute the command\&.
+.RE
+.PP
+\-G \fIesmchassisfile\fR
+.RS 4
+(OPA100 only)Specifies the file with embedded
+SM
+chassis in the cluster\&. Default is
+/etc/opa/esm_chassis\&.
+.RE
+.PP
+\-E \*(Aq\fIesmchassis\fR\*(Aq
+.RS 4
+(OPA100 only)Specifies the list of embedded
+SM
+chassis to analyze\&.
+.RE
+.PP
+\-T \fItopology_input\fR
+.RS 4
+Specifies the name of the topology input file to use\&. Any
+%P
+markers in this filename are replaced with the
+HFI:port
+being operated on, such as
+0:0
+or
+1:2\&. Default is
+/etc/opa/topology\&.%P\&.xml\&. If
+\-T NONE
+is specified, no topology input file is used\&. See
+opareport
+for more information\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 opaallanalysis
-.br
-
-opaallanalysis -p \[aq]1:1 2:1\[aq]
-.SH Environment Variables
-
+opaallanalysis \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-.TP 10
-\fBFF\(ulTOPOLOGY\(ulFILE\fR
-
-File containing topology\(ulinput (may have %P marker in filename), used in absence of -T.
-.TP 10
-\fBCHASSIS\fR
-
-List of chassis, used if -F and -H options are not supplied.
-.TP 10
-\fBCHASSIS\(ulFILE\fR
-
-File containing list of chassis, used if -F and -H options are not supplied.
-.TP 10
-\fBESM\(ulCHASSIS\fR
-
-List of SM chassis, used if -G and -E options are not supplied.
-.TP 10
-\fBESM\(ulCHASSIS\(ulFILE\fR
-
-File containing list of SM chassis, used if -G and -E options are not supplied.
-.TP 10
-\fBFF\(ulANALYSIS\(ulDIR\fR
-
-Top level directory for baselines and failed health checks.
-.TP 10
-\fBFF\(ulCHASSIS\(ulCMDS\fR
-
-List of commands to issue during analysis, unused if -e option supplied.
-.TP 10
-\fBFF\(ulCHASSIS\(ulHEALTH\fR
-
-Single command to issue to check overall health during analysis, unused if -b option supplied
-.SH Details
-
 .PP
-The opaallanalysis command performs the set of analysis specified in \fBFF\(ulALL\(ulANALYSIS\fR, which must be a space-separated list. This can be provided by the environment or using /etc/opa/opafastfabric.conf. The analysis set includes the options: fabric, chassis, esm, or hostsm. For a fabric with only externally managed switches, \fBFF\(ulALL\(ulANALYSIS\fR should be set to -fabric in opafastfabric.conf.
+PORTS
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
 .PP
-Note that the opaallanalysis command has options which are a super-set of the options for all other analysis commands. The options are passed along to the respective tools as needed. For example, the -c file option is passed on to opafabricanalysis if it is specified in \fBFF\(ulALL\(ulANALYSIS\fR.
+PORTS_FILE
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
 .PP
-The output files are all the output files for the \fBFF\(ulALL\(ulANALYSIS\fR selected set of analysis. See the previous sections for the specific output files.
+FF_TOPOLOGY_FILE
+.RS 4
+File containing
+topology_input
+(may have
+%P
+marker in filename), used in absence of
+\-T\&.
+.RE
+.PP
+CHASSIS
+.RS 4
+List of chassis, used if
+\-F
+and
+\-H
+options are not supplied\&.
+.RE
+.PP
+CHASSIS_FILE
+.RS 4
+File containing the list of chassis, used if
+\-F
+and
+\-H
+options are not supplied\&.
+.RE
+.PP
+ESM_CHASSIS
+.RS 4
+(OPA100 only)List of
+SM
+chassis, used if
+\-G
+and
+\-E
+options are not supplied\&.
+.RE
+.PP
+ESM_CHASSIS_FILE
+.RS 4
+(OPA100 only)File containing the list of
+SM
+chassis, used if
+\-G
+and
+\-E
+options are not supplied\&.
+.RE
+.PP
+FF_ANALYSIS_DIR
+.RS 4
+Top level directory for baselines and failed health checks\&.
+.RE
+.PP
+FF_CHASSIS_CMDS
+.RS 4
+List of commands to issue during analysis, unused if
+\-e
+option supplied\&.
+.RE
+.PP
+FF_CHASSIS_HEALTH
+.RS 4
+Single command to issue to check overall health during analysis, unused if
+\-b
+option supplied\&.
+.RE
+.SH "DETAILS"
+.PP
+The
+opaallanalysis
+command performs the set of analysis specified in
+FF_ALL_ANALYSIS, which must be a space\-separated list\&. This can be provided by the environment or using
+/etc/opa/opafastfabric\&.conf\&. The analysis set includes the options: fabric, chassis, or hostsm\&.
+.PP
+Note that the
+opaallanalysis
+command has options, which are a superset of the options for all other analysis commands\&. The options are passed along to the respective tools as needed\&. For example, the
+\-c
+file option is passed on to
+opafabricanalysis
+if it is specified in
+FF_ALL_ANALYSIS\&.
+.PP
+The output files are all the output files for the
+FF_ALL_ANALYSIS
+selected set of analysis\&.
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

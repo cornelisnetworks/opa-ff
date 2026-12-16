@@ -1,0 +1,157 @@
+'\" t
+.\"     Title: opaversion
+.\"    Author: Cornelis Networks
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: August 2026
+.\"    Manual:  CLI Man Pages
+.\"    Source: Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAVERSION" "1" "August 2026" "Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaversion \- Displays the host software version and HFI firmware versions\&.
+.SH "SYNTAX"
+.HP \w'\fBopaversion\fR\ 'u
+\fBopaversion\fR [\-v]
+.SH "DESCRIPTION"
+.PP
+Displays the version of the installed Omni-Path host software package and
+the firmware version of each HFI present in the system\&.
+.PP
+The host software version is determined by pattern-matching against the
+installed \fIcn5000_pkgs_<flavor>_meta\fR, \fIcn6000_pkgs_<flavor>_meta\fR, or
+\fIopa100_pkgs_<flavor>_meta\fR metapackage (RPM) or
+\fIcn5000\-pkgs\-<flavor>\-meta\fR / \fIcn6000\-pkgs\-<flavor>\-meta\fR /
+\fIopa100\-pkgs\-<flavor>\-meta\fR metapackage (Debian) via rpm or dpkg\&. The
+\fI<flavor>\fR component is optional, so a flavor\-less
+\fIcn5000_pkgs_meta\fR / \fIcn6000_pkgs_meta\fR /
+\fIcn5000\-pkgs\-meta\fR / \fIcn6000\-pkgs\-meta\fR name also matches\&. The
+reported value is the package\*(Aqs version and release joined by a dot,
+with any trailing distribution tag (such as \fI\&.el9\fR on RPM systems, or
+\fIubuntu1\fR on Debian/Ubuntu systems) removed\&.
+If no package is found, the version falls back to
+\fI/etc/opa/version_wrapper\fR\&. If neither source is available, the version
+is reported as \fI(unknown)\fR\&.
+.PP
+Per-HFI firmware versions are read from
+\fI/sys/class/infiniband/hfiX_*/fw_ver\fR\&.
+.PP
+For each HFI kernel module present under \fI/sys/module\fR that has a
+readable \fIsrcversion\fR file, the module\*(Aqs active \fIsrcversion\fR is
+also reported; modules without a readable \fIsrcversion\fR file are skipped
+and not reported\&. When the corresponding \fIkernel\-updates\fR package is
+installed and a matching \fI\&.ko\fR file for the running kernel can be
+located within it, its \fIsrcversion\fR is compared against the active
+module\*(Aqs; a \fI(mismatch)\fR tag is appended to the output if they
+differ, indicating the loaded module does not match the currently
+installed kernel\-updates package\&. If the package is not installed, or a
+matching \fI\&.ko\fR for the running kernel cannot be found within it, no
+comparison is attempted and no tag is appended; this is not the same as a
+verified match, and \fB\-v\fR should be used to see whether a comparison
+was actually performed (see \fBOPTIONS\fR below)\&. If the package
+contains a matching \fI\&.ko\fR built for a kernel other than the one
+currently running, a \fI(kernel version mismatch)\fR tag is appended
+instead, since this typically indicates the host was booted into a
+different kernel than the one \fIkernel\-updates\fR was installed
+against\&. On RPM systems, the
+package name checked depends on OS/generation: \fIkmod\-opxs\-kernel\-updates\fR
+(RHEL9\&.4+, RHEL10+, SLES16), \fIopxs\-kernel\-updates\-kmp\-default\fR
+(SLES15sp7+), \fIkmod\-ifs\-kernel\-updates\fR (older RHEL), or
+\fIifs\-kernel\-updates\-kmp\-default\fR (older SLES)\&. On Debian systems,
+\fIifs\-kernel\-updates\fR is checked\&.
+.SH "OPTIONS"
+.PP
+\fB\-v\fR
+.RS 4
+Increase verbosity\&. When specified, the Host Software Version output
+includes a breakdown showing the \fIopa\-fm\fR, \fIopa\-commands\-cn5k6k\fR,
+and \fIopa\-commands\-opa100\fR package versions, the installed metapackage
+version (e\&.g\&. \fIcn5000_pkgs_non_gpu_meta\fR,
+\fIcn6000_pkgs_non_gpu_meta\fR, or \fIopa100_pkgs_cuda_meta\fR), and the
+version_wrapper version, each reported separately when available\&. Each HFI
+Module Srcversion line also
+gains an \fIActive Srcversion\fR sub\-line and a \fIKernel Updates
+Srcversion\fR sub\-line; the latter reads \fI(unavailable)\fR when no
+comparison could be performed, or \fI(unavailable \- running kernel
+<kver>, kernel\-updates built for <kver>)\fR, naming both kernel
+versions, when the installed \fIkernel\-updates\fR package only
+contains a module built for a different kernel than the one currently
+running\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaversion
+Host Software Version: 11\&.4\&.0\&.0\&.1
+HFI1 Module Srcversion: A1B2C3D4E5F60789ABCDEF01
+HFI1_0 FW Version: 1\&.27\&.0\&.0
+HFI1_1 FW Version: 1\&.27\&.0\&.0
+.fi
+.if n \{\
+.RE
+.\}
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaversion \-v
+Host Software Version: 11\&.4\&.0\&.0\&.1
+    cn5000_pkgs_non_gpu_meta Version: 11\&.4\&.0\&.0\&.1
+    version_wrapper: 11\&.4\&.0\&.0
+HFI1 Module Srcversion: A1B2C3D4E5F60789ABCDEF01
+    Active Srcversion: A1B2C3D4E5F60789ABCDEF01
+    Kernel Updates Srcversion: A1B2C3D4E5F60789ABCDEF01
+HFI1_0 FW Version: 1\&.27\&.0\&.0
+HFI1_1 FW Version: 1\&.27\&.0\&.0
+.fi
+.if n \{\
+.RE
+.\}
+.sp
+The following example shows a host that has been booted into a kernel
+other than the one \fIkernel\-updates\fR was installed against:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaversion \-v
+Host Software Version: 11\&.4\&.0\&.0\&.1
+    cn5000_pkgs_non_gpu_meta Version: 11\&.4\&.0\&.0\&.1
+    version_wrapper: 11\&.4\&.0\&.0
+HFI1 Module Srcversion: A1B2C3D4E5F60789ABCDEF01 (kernel version mismatch)
+    Active Srcversion: A1B2C3D4E5F60789ABCDEF01
+    Kernel Updates Srcversion: (unavailable \- running kernel 6\&.19\&.0\-rc7+, kernel\-updates built for 5\&.14\&.0\-570\&.12\&.1\&.el9_6\&.x86_64)
+HFI1_0 FW Version: 1\&.27\&.0\&.0
+HFI1_1 FW Version: 1\&.27\&.0\&.0
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -584,7 +585,7 @@ FSTATUS getTempReadings(struct omgt_port *port, IB_PATH_RECORD *path,
 	}
 	else {
 	 // LTC2974
-		// It is possible the LTC2974 temp sensor may need to be initilized
+		// It is possible the LTC2974 temp sensor may need to be initialized
 		status = sendI2CAccessMad(port, path, sessionID, (void *)mad, NOJUMBOMAD, MMTHD_GET, RESP_WAIT_TIME,
 			I2C_OPASW_LTC2974_TEMP_ADDR, 2, I2C_OPASW_LTC2974_TEMP_OFFSET, &value.u8[0]);
 
@@ -895,7 +896,7 @@ FSTATUS getEMFWFileNames(struct omgt_port *port,
 			while (fgets(readBuf, 80, fpInibinMap) != NULL) {
 				if (readBuf[0] != '0')
 					continue;
-				sscanf(readBuf, "%x %"add_quotes(FNAME_SIZE)"s %"add_quotes(FNAME_SIZE)"s", &id, fwName, inibinName);
+				sscanf(readBuf, "%x %"add_quotes(FNAME_SIZE-1)"s %"add_quotes(FNAME_SIZE-1)"s", &id, fwName, inibinName);
 				if (id == boardID) {
 					strcpy(fwFileName, fwName);
 					strcpy(inibinFileName, inibinName);

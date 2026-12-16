@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -45,7 +46,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>
 #include "stl_print.h"
 
-// Used for expanding various enumarations into text equivalents
+// Used for expanding various enumerations into text equivalents
 #define SHOW_BUF_SIZE 81
 
 // what to output when g_noname set
@@ -127,6 +128,11 @@ void XmlPrintHex(const char *tag, unsigned value, int indent)
 	printf("%*s<%s>0x%x</%s>\n", indent, "",tag, value, tag);
 }
 
+void XmlPrintHex64AttrTag(const char *tag, uint64 value, int indent, const char *attr)
+{
+	printf("%*s<%s %s>0x%016"PRIx64"</%s>\n", indent, "", tag, attr, value, tag);
+}
+
 void XmlPrintStrLen(const char *tag, const char* value, int len, int indent)
 {
 	printf("%*s<%s>", indent, "",tag);
@@ -143,7 +149,7 @@ void XmlPrintStrLen(const char *tag, const char* value, int len, int indent)
 		else if (*value == '"')
 			printf("&quot;");
 		else if (iscntrl(*value)) {
-			//table in asciitab.h indiciates character codes permitted in XML strings
+			//table in asciitab.h indicates character codes permitted in XML strings
 			//Only 3 control characters below 0x1f are permitted:
 			//0x9 (BT_S), 0xa (BT_LRF), and 0xd (BT_CR)
 			if ((unsigned char)*value <= 0x08
@@ -212,6 +218,20 @@ void XmlPrintNodeType(uint8 value, int indent)
 {
 	XmlPrintStr("NodeType", StlNodeTypeToText(value), indent);
 	XmlPrintDec("NodeType_Int", value, indent);
+}
+
+void XmlPrintPortSubdivisionPortType(uint8 value, int indent)
+{
+	XmlPrintStr("PortSubdivisionPortType", StlPortSubdivisionPortTypeToText(value), indent);
+	XmlPrintDec("PortSubdivisionPortType_Int", value, indent);
+}
+
+void XmlPrintPortName(const PortData *portp, int indent)
+{
+	const char *value = &portp->PortInfo.PortName;
+
+	if (! g_noname)
+		XmlPrintStrLen("PortName", value, STL_PORT_NAME_ARRAY_SIZE, indent);
 }
 
 void XmlPrintNodeDesc(const char *value, int indent)
@@ -461,7 +481,7 @@ void ShowLinkBriefSummaryHeader(Format_t format, int indent, int detail)
 {
 	switch (format) {
 	case FORMAT_TEXT:
-		printf("%*sRate NodeGUID          Port Type Name\n", indent, "");
+		printf("%*sRate NodeGUID          Port Name    Type PSD  Node Name\n", indent, "");
 		if (detail && (g_Fabric.flags & FF_CABLEDATA)) {
 			//printf("%*sPortDetails\n", indent+4, "");
 			//printf("%*sLinkDetails\n", indent+4, "");
@@ -877,13 +897,16 @@ void ShowLinkPortBriefSummary(PortData *portp, const char *prefix,
 	switch (format) {
 	case FORMAT_TEXT:
 		printf("%*s%4s ", indent, "", prefix);
-		
-		printf("0x%016"PRIx64" %3u %2s   %.*s\n",
+
+		printf("0x%016"PRIx64" %3u %-7s  %2s  %4s %.*s\n",
 			portp->nodep->NodeInfo.NodeGUID,
 			portp->PortNum,
+			StlGetPortName(&portp->PortInfo, portp->PortNum),
 			StlNodeTypeToText(portp->nodep->NodeInfo.NodeType),
+			StlPortSubdivisionPortTypeToText(portp->PsdPortType),
 			NODE_DESCRIPTION_ARRAY_SIZE,
 			g_noname?g_name_marker:(char*)portp->nodep->NodeDesc.NodeString);
+
 		if (portp->nodep->enodep && portp->nodep->enodep->details) {
 			printf("%*sNodeDetails: %s\n", indent+4, "", portp->nodep->enodep->details);
 		}
@@ -908,8 +931,11 @@ void ShowLinkPortBriefSummary(PortData *portp, const char *prefix,
 		if (portp->PortGUID)
 			XmlPrintHex64("PortGUID", portp->PortGUID, indent+4);
 		XmlPrintDec("PortNum", portp->PortNum, indent+4);
-		XmlPrintNodeType(portp->nodep->NodeInfo.NodeType,
-						indent+4);
+		XmlPrintPortName(portp, indent+4);
+		XmlPrintNodeType(portp->nodep->NodeInfo.NodeType, indent+4);
+		if (portp->PortInfo.CapabilityMask4.s.IsPortSubdivisionSupported) {
+			XmlPrintPortSubdivisionPortType(portp->PsdPortType, indent+4);
+		}
 		XmlPrintNodeDesc((char*)portp->nodep->NodeDesc.NodeString, indent+4);
 		if (portp->nodep->enodep && portp->nodep->enodep->details) {
 			XmlPrintOptionalStr("NodeDetails", portp->nodep->enodep->details, indent+4);
@@ -944,11 +970,11 @@ void ShowLinkPortSummary(PortData *portp, const char *prefix,
 			indent, "", prefix,
 			NODE_DESCRIPTION_ARRAY_SIZE,
 			g_noname?g_name_marker:(char*)portp->nodep->NodeDesc.NodeString);
-		printf("%*sNodeGUID: 0x%016"PRIx64" Type: %s PortNum: %3u\n",
+		printf("%*sNodeGUID: 0x%016"PRIx64" Type: %s PortNum: %3u Name: %-7s\n",
 			indent+4, "",
 			portp->nodep->NodeInfo.NodeGUID,
 			StlNodeTypeToText(portp->nodep->NodeInfo.NodeType),
-			portp->PortNum);
+			portp->PortNum, StlGetPortName(&portp->PortInfo, portp->PortNum));
 		if (portp->nodep->enodep && portp->nodep->enodep->details) {
 			printf("%*sNodeDetails: %s\n", indent+4, "", portp->nodep->enodep->details);
 		}
@@ -1121,7 +1147,7 @@ void ShowLinkBriefSummary(PortData *portp1, const char* toprefix, Format_t forma
  */
 
 /* obtain and output the trace route information for the given path between
- * the given pair of ports.  The ports are provided to aid in tranversing
+ * the given pair of ports.  The ports are provided to aid in traversing
  * the PortData and NodeData records and as an easy way to verify the
  * concistency of the trace route query results against our previous
  * port, node and link record queries.
@@ -1214,7 +1240,7 @@ FSTATUS ShowTraceRoute(EUI64 portGuid, PortData *portp1, PortData *portp2,
 			goto done;
 		} else {
 			omgt_set_timeout(omgt_port_session, g_ms_timeout);
-			status = GetTraceRoute(omgt_port_session, pathp, &pQueryResults);
+			status = GetTraceRouteVPort(omgt_port_session, &g_Fabric, portp1, portp2, pathp, &pQueryResults);
 			if (FSUCCESS != status) {
 				g_exitstatus = 1;
 				goto done;
@@ -1417,6 +1443,82 @@ badroute:
 	goto done;
 }
 
+/* Annex A18: VPort endpoints selected by "-S lid:<VPort LID>" / "-D lid:<VPort LID>"
+ * for the route report.  The Point itself names the owning physical port (so
+ * the physical port is used to walk and verify the route); the VPort supplies
+ * the LID and GID used for the path and trace route queries.
+ */
+static VPortData *g_route_src_vport = NULL;
+static VPortData *g_route_dst_vport = NULL;
+
+/* ParsePoint() wrapper for route points.  A VPort is selected by
+ *   lid:<VPort LID>          the LID owned by the VPort
+ *   portguid:<VPortGUID>     the VPort's own GUID
+ *   nodeguid:<VNodeGUID>     the VNode (VHCA) the VPort belongs to; if the VNode
+ *                            has several VPorts the lowest one is used (select
+ *                            a specific one with portguid:<VPortGUID>)
+ * and resolves to the VPort's physical port with the VPort recorded in
+ * *ppVPort.  A value which is also a physical LID/port GUID/node GUID, and
+ * anything else, is parsed by ParsePoint() exactly as before.
+ */
+static FSTATUS ParseRoutePointVPort(FabricData_t *fabricp, char *arg, Point *pPoint,
+					uint8 find_flag, char **pp, VPortData **ppVPort)
+{
+	char *param;
+	VPortData *vp = NULL;
+	char *end = NULL;
+
+	*ppVPort = NULL;
+	if (NULL != (param = ComparePrefix(arg, "lid:"))) {
+		STL_LID lid;
+
+		if (FSUCCESS == StringToUint32(&lid, param, &end, 0, TRUE) && *end == '\0')
+			vp = FindVPortLid(fabricp, lid);
+	} else if (NULL != (param = ComparePrefix(arg, "portguid:"))) {
+		EUI64 guid;
+
+		if (FSUCCESS == StringToUint64(&guid, param, &end, 0, TRUE) && *end == '\0')
+			vp = FindVPortGuid(fabricp, guid);
+	} else if (NULL != (param = ComparePrefix(arg, "nodeguid:"))) {
+		EUI64 guid;
+		uint32 count = 0;
+
+		if (FSUCCESS == StringToUint64(&guid, param, &end, 0, TRUE) && *end == '\0') {
+			vp = FindVPortNodeGuid(fabricp, guid, &count);
+			if (vp && count > 1)
+				fprintf(stderr, "opareport: VNode GUID 0x%016"PRIx64" has %u VPorts, using VPort index %u (VPortGUID 0x%016"PRIx64") on port 0x%016"PRIx64"; select another with portguid:<VPortGUID>\n",
+						guid, count, vp->VPortIndex, vp->VPortGUID, vp->physPortp->PortGUID);
+		}
+	}
+	if (vp && vp->physPortp) {
+		pPoint->u.portp = vp->physPortp;
+		pPoint->Type = POINT_TYPE_PORT;
+		*ppVPort = vp;
+		*pp = end;
+		return FSUCCESS;
+	}
+	return ParsePoint(fabricp, arg, pPoint, find_flag, pp);
+}
+
+static void ShowRouteVPort(const char *prefix, VPortData *vp, Format_t format, int indent)
+{
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*s%sVPort: Index %u VPortGUID 0x%016"PRIx64" LID 0x%08x\n",
+				indent, "", prefix, vp->VPortIndex, vp->VPortGUID, vp->VPortLID);
+		break;
+	case FORMAT_XML:
+		printf("%*s<VPort>\n", indent, "");
+		printf("%*s<VPortIndex>%u</VPortIndex>\n", indent+4, "", vp->VPortIndex);
+		printf("%*s<VPortGUID>0x%016"PRIx64"</VPortGUID>\n", indent+4, "", vp->VPortGUID);
+		printf("%*s<VPortLID>0x%08x</VPortLID>\n", indent+4, "", vp->VPortLID);
+		printf("%*s</VPort>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}
+
 /* show trace routes for all paths between 2 given ports */
 FSTATUS ShowPortsTraceRoutes(EUI64 portGuid, PortData *portp1, PortData *portp2, Format_t format, int indent, int detail)
 {
@@ -1426,17 +1528,28 @@ FSTATUS ShowPortsTraceRoutes(EUI64 portGuid, PortData *portp1, PortData *portp2,
 	uint32 NumPathRecords;
 	IB_PATH_RECORD *pPathRecords = NULL;
 	struct omgt_port *omgt_port_session = NULL;
+	// only honor a selected VPort when this is the physical port it belongs to
+	VPortData *vp1 = (g_route_src_vport && g_route_src_vport->physPortp == portp1) ? g_route_src_vport : NULL;
+	VPortData *vp2 = (g_route_dst_vport && g_route_dst_vport->physPortp == portp2) ? g_route_dst_vport : NULL;
 
 	switch (format) {
 	case FORMAT_TEXT:
 		printf("%*sRoutes between ports:\n", indent, "");
 		ShowLinkPortBriefSummary(portp1, "    ", 0, NULL, format, indent, 0);
+		if (vp1)
+			ShowRouteVPort("    ", vp1, format, indent+4);
 		ShowLinkPortBriefSummary(portp2, "and ", 0, NULL, format, indent, 0);
+		if (vp2)
+			ShowRouteVPort("    ", vp2, format, indent+4);
 		break;
 	case FORMAT_XML:
 		printf("%*s<PortRoutes>\n", indent, "");
 		ShowLinkPortBriefSummary(portp1, "    ", 0, NULL, format, indent+4, 0);
+		if (vp1)
+			ShowRouteVPort("", vp1, format, indent+4);
 		ShowLinkPortBriefSummary(portp2, "and ", 0, NULL, format, indent+4, 0);
+		if (vp2)
+			ShowRouteVPort("", vp2, format, indent+4);
 		break;
 	default:
 		break;
@@ -1448,13 +1561,13 @@ FSTATUS ShowPortsTraceRoutes(EUI64 portGuid, PortData *portp1, PortData *portp2,
 		if (FSUCCESS != status)
 			goto done;
 		omgt_set_timeout(omgt_port_session, g_ms_timeout);
-		status = GetPaths(omgt_port_session, portp1, portp2, &pQueryResults);
+		status = GetPathsVPort(omgt_port_session, portp1, vp1, portp2, vp2, &pQueryResults);
 		if (FSUCCESS != status)
 			goto done;
 		NumPathRecords = ((PATH_RESULTS*)pQueryResults->QueryResult)->NumPathRecords;
 		pPathRecords = ((PATH_RESULTS*)pQueryResults->QueryResult)->PathRecords;
 	} else {
-		status = GenPaths(&g_Fabric, portp1, portp2, &pPathRecords, &NumPathRecords);
+		status = GenPathsVPort(&g_Fabric, portp1, vp1, portp2, vp2, &pPathRecords, &NumPathRecords);
 		if (FSUCCESS != status)
 			goto done;
 	}
@@ -1685,6 +1798,7 @@ void ShowPointPortBriefSummary(const char* prefix, PortData *portp, Format_t for
 		printf("%*s<Port id=\"0x%016"PRIx64":%u\">\n", indent, "",
 				portp->nodep->NodeInfo.NodeGUID, portp->PortNum);
 		XmlPrintDec("PortNum", portp->PortNum, indent+4);
+		XmlPrintPortName(portp, indent+4);
 		if (portp->PortGUID)
 			XmlPrintHex64("PortGUID", portp->PortGUID, indent+4);
 		ShowPointNodeBriefSummary("in Node: ", portp->nodep, format,
@@ -2499,6 +2613,161 @@ void ShowSCSCTable(NodeData *nodep, PortData *portp, int tab, Format_t format, i
 
 }	// End of ShowSCSCTable
 
+// output verbose summary of SC-to-VL table (SCVLt, SCVLnt, or SCVLr)
+void ShowSCVLTable(NodeData *nodep, PortData *portp, ScvlEnum_t scvlx, Format_t format, int indent, int detail)
+{
+	STL_SCVLMAP *pSCVL = &portp->pQOS->SC2VLMaps[scvlx];
+	const char *mapname;
+	const char *xmltag;
+	const char *xmlentry;
+	int i;
+
+	if ((scvlx == Enum_SCVLt) && (getIsSitSCVLtSupported(nodep, portp)))
+		return;
+
+	switch (scvlx) {
+	case Enum_SCVLt:  mapname = "SCtoVLt";  xmltag = "SCtoVLtMap";  xmlentry = "VLt"; break;
+	case Enum_SCVLnt: mapname = "SCtoVLnt"; xmltag = "SCtoVLntMap"; xmlentry = "VLnt"; break;
+	case Enum_SCVLr:  mapname = "SCtoVLr";  xmltag = "SCtoVLrMap";  xmlentry = "VLr"; break;
+	default: return;
+	}
+
+	if (format == FORMAT_XML) {
+		printf("%*s<%s>\n", indent, "", xmltag);
+		indent+=4;
+	} else {
+		printf("%*s%s:\n", indent, "", mapname);
+		printf("%*sSC: 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15\n",
+			indent, "");
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVL: ", indent, "");
+		for (i = 0; i < STL_MAX_SCS; i++) {
+			if (i == 16) {
+				printf("\n%*sSC: 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31\n",
+					indent, "");
+				printf("%*sVL: ", indent, "");
+			}
+			printf("%02u ", pSCVL->SCVLMap[i].VL);
+		}
+		printf("\n");
+		break;
+	case FORMAT_XML:
+		for (i = 0; i < STL_MAX_SCS; i++)
+			printf("%*s<%s SC=\"%u\">%u</%s>\n", indent, "", xmlentry, i, pSCVL->SCVLMap[i].VL, xmlentry);
+		break;
+	default:
+		break;
+	}	// End of switch (format)
+
+	switch (format) {
+	case FORMAT_TEXT:
+		break;
+	case FORMAT_XML:
+		indent-=4;
+		printf("%*s</%s>\n", indent, "", xmltag);
+		break;
+	default:
+		break;
+	}
+
+}	// End of ShowSCVLTable
+
+// output verbose summary of Situation SC-to-VLt table list
+void ShowSitSCVLTTable(NodeData *nodep, PortData *portp, Format_t format, int indent, int detail)
+{
+	LIST_ITEM *p;
+	int situation, sc;
+
+	if (!getIsSitSCVLtSupported(nodep, portp))
+		return;
+
+	if (QListIsEmpty(&portp->pQOS->SitSCVLTMapList))
+		return;
+
+	if (format == FORMAT_XML) {
+		printf("%*s<SitSCtoVLtMapList>\n", indent, "");
+		indent+=4;
+	} else {
+		printf("%*sSitSCtoVLt:\n", indent, "");
+	}
+
+	for (p = QListHead(&portp->pQOS->SitSCVLTMapList); p != NULL;
+			p = QListNext(&portp->pQOS->SitSCVLTMapList, p)) {
+		PortMaskSitSCVLTMap *pPortMaskMap = (PortMaskSitSCVLTMap *)QListObj(p);
+		STL_SIT_SCVLTMAP *pSitSCVLtMap = pPortMaskMap->SitSCVLTMap;
+		int buflen = nodep->NodeInfo.NumPorts * 3;
+		char buf[buflen];
+
+		FormatStlPortMask(buf, pPortMaskMap->outports, nodep->NodeInfo.NumPorts, buflen);
+
+		switch (format) {
+		case FORMAT_TEXT:
+			printf("%*s%s\n", indent, "", buf);
+			for (situation = 0; situation < 4; situation++) {
+				SIT_SC2VLT sitScVlt;
+				printf("%*sSIT%u SC: 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15\n",
+					indent, "", situation);
+				printf("%*s     VL: ", indent, "");
+				for (sc = 0; sc < STL_MAX_SCS; sc++) {
+					if (sc == 16) {
+						printf("\n%*sSIT%u SC: 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31\n",
+							indent, "", situation);
+						printf("%*s     VL: ", indent, "");
+					}
+					switch (situation) {
+					case Enum_Sit0SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit0ScVl; break;
+					case Enum_Sit1SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit1ScVl; break;
+					case Enum_Sit2SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit2ScVl; break;
+					case Enum_Sit3SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit3ScVl; break;
+					default: sitScVlt.AsReg16 = 0; break;
+					}
+					printf("%02u ", sitScVlt.s.VL);
+				}
+				printf("\n");
+			}
+			break;
+		case FORMAT_XML:
+			printf("%*s<OutputPorts ports=\"%s\">\n", indent, "", &buf[7]);
+			indent+=4;
+			for (situation = 0; situation < 4; situation++) {
+				SIT_SC2VLT sitScVlt;
+				char sitName[16];
+				snprintf(sitName, sizeof(sitName), "SIT%uSCVLt", situation);
+				for (sc = 0; sc < STL_MAX_SCS; sc++) {
+					switch (situation) {
+					case Enum_Sit0SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit0ScVl; break;
+					case Enum_Sit1SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit1ScVl; break;
+					case Enum_Sit2SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit2ScVl; break;
+					case Enum_Sit3SCVLt: sitScVlt.AsReg16 = pSitSCVLtMap->SitSC2VLtMap[sc].s.Sit3ScVl; break;
+					default: sitScVlt.AsReg16 = 0; break;
+					}
+					printf("%*s<%s SC=\"%u\">%u</%s>\n", indent, "", sitName, sc, sitScVlt.s.VL, sitName);
+				}
+			}
+			indent-=4;
+			printf("%*s</OutputPorts>\n", indent, "");
+			break;
+		default:
+			break;
+		}	// End of switch (format)
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		break;
+	case FORMAT_XML:
+		indent-=4;
+		printf("%*s</SitSCtoVLtMapList>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+
+}	// End of ShowSitSCVLTTable
+
 // output verbose summary of VL arbitration table
 void ShowVLArbTable(PortData *portp, Format_t format, int indent, int detail)
 {
@@ -2890,26 +3159,475 @@ void ShowPortLinkDownReasonLog(PortData *portp, Format_t format, int indent, int
 	}
 }
 
+void PrintStlVlr2TvlMapHeaderOpareport(int indent)
+{
+	printf("%*s                 Vlr0Tvl    Vlr1Tvl    Vlr2Tvl    Vlr3Tvl    Vlr4Tvl    Vlr5Tvl    Vlr6Tvl    Vlr7Tvl\n",
+				indent, "");
+}
+
+void PrintStlVlr2TvlMapOpareport(int indent, const STL_VLR2TVL_MAP *pVlr2Tvl)
+{
+	printf("    0x%01x        0x%01x        0x%01x        0x%01x        0x%01x        0x%01x        0x%01x        0x%01x\n",
+		pVlr2Tvl->s.Vlr0Tvl, pVlr2Tvl->s.Vlr1Tvl, pVlr2Tvl->s.Vlr2Tvl, pVlr2Tvl->s.Vlr3Tvl, pVlr2Tvl->s.Vlr4Tvl, pVlr2Tvl->s.Vlr5Tvl, pVlr2Tvl->s.Vlr6Tvl, pVlr2Tvl->s.Vlr7Tvl);
+
+}
+
+void PrintStlVlt2TvlSelHeaderOpareport(int indent)
+{
+	printf("%*s                Vlt2TvlSel0    Vlt2TvlSel1    Vlt2TvlSel2    Vlt2TvlSel3    Vlt2TvlSel4    Vlt2TvlSel5\n",
+				indent, "");
+}
+
+void PrintStlVlt2TvlSelOpareport(int indent, const STL_VLT2TVL_SEL *pVlt2Tvl)
+{
+	printf("      0x%02x           0x%02x           0x%02x           0x%02x           0x%02x           0x%02x\n",
+		pVlt2Tvl->s.Vlt2TvlSel0, pVlt2Tvl->s.Vlt2TvlSel1, pVlt2Tvl->s.Vlt2TvlSel2, pVlt2Tvl->s.Vlt2TvlSel3, pVlt2Tvl->s.Vlt2TvlSel4, pVlt2Tvl->s.Vlt2TvlSel5);
+
+}
+
+void PrintStlSwitchTelemetryExchBlkOpareport(int indent, const STL_SWITCH_TELEM_EXG_TX_PORT_BLK *pTelemE)
+{
+	int i;
+
+	PrintStlVlr2TvlMapHeaderOpareport(indent);
+
+	printf("%*s Vlr2TvlMap:     ", indent, "", i);
+	PrintStlVlr2TvlMapOpareport(indent, &pTelemE->Vlr2TvlMap);
+
+	PrintStlVlt2TvlSelHeaderOpareport(indent);
+
+	printf("%*s Vlt2TvlSel:     ", indent, "", i);
+	PrintStlVlt2TvlSelOpareport(indent, &pTelemE->Vlt2TvlSel);
+}
+
+void PrintDwnstrmPortEnableHeaderOpareport(int indent) {
+	printf("%*s                          DownstrmPortEnableLo    DownstrmPortEnableHi\n",
+				indent, "");
+}
+
+void PrintAvgScalePeriodHeaderOpareport(int indent) {
+	printf("%*s                            ArPeriod1    ArPeriod2    ArPeriod3\n",
+				indent, "");
+}
+
+void PrintScaleThreshHeaderOpareport(int indent) {
+	printf("%*s                    ScaleThreshAC1    ScaleThreshBC1    ScaleThreshCC1\n",
+				indent, "");
+}
+
+void PrintStlSwitchTelemetryExchCfgOpareport(int indent, const STL_SWITCH_TELEM_EXG_CONFIG *pTelemE)
+{
+	int i, c;
+	PrintDwnstrmPortEnableHeaderOpareport(indent);
+
+	for (i = 0; i < STL_TELEM_MAX_COORD; ++i) {
+		printf("%*s DownstreamPortEnable[%02d]: ", indent, "", i);
+		printf("     0x%012llx          0x%012llx\n", 
+			(long long unsigned) pTelemE->DownstreamPortEnable[i].Low.s.DwnstrmPortEnb1Lo, (long long unsigned) pTelemE->DownstreamPortEnable[i].High.s.DwnstrmPortEnb1Hi);
+	}
+
+	PrintAvgScalePeriodHeaderOpareport(indent);
+
+	printf("%*s ConfigAvgScalingPeriod:     ", indent, "", i);
+	printf("  0x%04x       0x%04x       0x%04x\n",
+		pTelemE->ConfigurableAverageScalingPeriod.s.ArPeriod1, pTelemE->ConfigurableAverageScalingPeriod.s.ArPeriod2,
+		pTelemE->ConfigurableAverageScalingPeriod.s.ArPeriod3);
+
+	PrintScaleThreshHeaderOpareport(indent);
+
+	for (i = 0; i < STL_TELEM_MAX_COORD; ++i) {
+		for (c = 0; c < STL_TELEM_MAX_SCALING_THRESHOLD; c++) {
+			printf("%*s ScaleThresh[%02d,%02d]: ", indent, "", i, c);
+			printf("      0x%05x           0x%05x           0x%05x\n",
+				pTelemE->ScaleThreshCoord[i].ScaleThresh[c].s.ScaleThreshAC1,
+				pTelemE->ScaleThreshCoord[i].ScaleThresh[c].s.ScaleThreshBC1,
+				pTelemE->ScaleThreshCoord[i].ScaleThresh[c].s.ScaleThreshCC1);
+		}
+	}
+
+}
+
+void PrintStlSwitchTelemetryExchMonOpareport(int indent, const STL_SWITCH_TELEM_EXG_MONITOR *pTelemE)
+{
+	int i;
+
+	printf("%*s                        Mask\n", indent, "");
+	for (i = 0; i < STL_TELEM_MAX_COORD; i+=1) {
+		printf("%*s TVL[%02d]: 0x%016lx\n", indent, "", i, pTelemE->TVL[i].AsReg64);
+	}
+}
+
+
+void ShowPortTelemSummaryText(PortData *portp, int indent) {
+	if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || portp->PortNum == 0) return;
+	if (!portp->nodep->pSwitchInfo) return;
+	if (!portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) return;
+	printf("%*sPort Telemetry:\n", indent, "");
+	PrintStlSwitchTelemetryExchBlkOpareport(indent+4, &portp->swTelemExgTxPort);
+	PrintStlSwitchTelemetryExchCfgOpareport(indent+4, &portp->nodep->swTelemExgConfig);
+	PrintStlSwitchTelemetryExchMonOpareport(indent+4, &portp->swTelemExgMonitor);
+}
+
+void ShowTelemBlkSummaryXml(STL_SWITCH_TELEM_EXG_TX_PORT_BLK *blk, int indent)
+{
+	char* tag = "TelemTxPort";
+	int subindent = indent+4;
+	int i;
+	char attr[10] = { '\0' };
+	uint64* val;
+	printf("%*s<%s>\n", indent, "", tag);
+
+	XmlPrintHex64("Vlr2TvlMap", (uint64*)&blk->Vlr2TvlMap, subindent);
+
+	XmlPrintHex64("Vlt2TvlSel", (uint64*)&blk->Vlt2TvlSel, subindent);
+
+	printf("%*s</%s>\n", indent, "", tag);
+}
+
+void ShowTelemCfgSummaryXml(STL_SWITCH_TELEM_EXG_CONFIG *cfg, int indent)
+{
+	char* tag = "TelemConfig";
+	int subindent = indent+4;
+	int i, c;
+	char attr[20] = { '\0' };
+	char* tagb = "DownstreamPortEnable";
+	uint64* val;
+	printf("%*s<%s>\n", indent, "", tag);
+
+	for(i = 0; i < STL_TELEM_MAX_COORD; i++) {
+		snprintf(attr, 10, "IND=\"%02d\"", i);
+		printf("%*s<%s %s>\n", subindent, "", tagb, attr);
+		val = (uint64*)&cfg->DownstreamPortEnable[i].Low;
+		XmlPrintHex64("Low", *val, subindent+4);
+		val = (uint64*)&cfg->DownstreamPortEnable[i].High;
+		XmlPrintHex64("High", *val, subindent+4);
+		printf("%*s</%s>\n", subindent, "", tagb);
+	}
+
+	XmlPrintHex64("ConfigAvgScalingPeriod", (uint64*)&cfg->ConfigurableAverageScalingPeriod, subindent);
+
+	for(i = 0; i < STL_TELEM_MAX_COORD; i++) {
+		/* CSR SCALING_THRESHOLD_C1_ARRAY (5 CSRs per coordinate) */
+		for (c = 0; c < STL_TELEM_MAX_SCALING_THRESHOLD; c++) {
+			snprintf(attr, 20, "IND=\"%02d,%02d\"", i, c);
+			val = (uint64*)&cfg->ScaleThreshCoord[i].ScaleThresh[c].AsReg64;
+			XmlPrintHex64AttrTag("ScaleThresh", *val, subindent, attr);
+		}
+	}
+
+	printf("%*s</%s>\n", indent, "", tag);
+}
+
+void ShowTelemMonSummaryXml(STL_SWITCH_TELEM_EXG_MONITOR *mon, int indent)
+{
+	char* tag = "TelemMonitor";
+	int subindent = indent+4;
+	int i;
+	char attr[20] = { '\0' };
+	printf("%*s<%s>\n", indent, "", tag);
+
+	for(i = 0; i < STL_TELEM_MAX_COORD; i++) {
+		snprintf(attr, 10, "IND=\"%02d\"", i);
+		XmlPrintHex64AttrTag("Tvl", mon->TVL[i].AsReg64, subindent, attr);
+	}
+
+	printf("%*s</%s>\n", indent, "", tag);
+}
+
+
+void ShowPortTelemSummaryXml(PortData *portp, int indent) {
+	if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || portp->PortNum == 0) return;
+	if (!portp->nodep->pSwitchInfo) return;
+	if (!portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) return;
+	char* tag = "TelemetryExchange";
+	printf("%*s<%s>\n", indent, "", tag);
+	ShowTelemBlkSummaryXml(&portp->swTelemExgTxPort, indent+4);
+	ShowTelemCfgSummaryXml(&portp->nodep->swTelemExgConfig, indent+4);
+	ShowTelemMonSummaryXml(&portp->swTelemExgMonitor, indent+4);
+	printf("%*s</%s>\n", indent, "", tag);
+}
+
+void PrintStlSwitchCongExgBlkOpareport(int indent, const STL_SWITCH_CONG_EXG_BLK *blk)
+{
+	int i;
+	printf("%*sDownstreamWeight: %u  RemoteWeight: %u  LocalWeight: %u\n",
+		indent, "",
+		blk->DownstreamWeight, blk->RemoteWeight, blk->LocalWeight);
+	printf("%*sControlBits: DownstreamBias:%u RemoteBias:%u LocalBias:%u DownstreamEnable:%u UseMaxBias:%u UseMaxTbuf:%u\n",
+		indent, "",
+		blk->u.s.DownstreamBias, blk->u.s.RemoteBias, blk->u.s.LocalBias,
+		blk->u.s.DownstreamEnable, blk->u.s.UseMaxBias, blk->u.s.UseMaxTbuf);
+	for (i = 0; i < STL_NUM_CONG_TABLE_ENTRIES; i++) {
+		if (i % 4 == 0)
+			printf("%*s%s", indent, "", i == 0 ? "LocalThreshold:      " : "                     ");
+		printf(" [%02d]=0x%04x", i, blk->LocalThreshold[i].AsReg16);
+		if (i % 4 == 3 || i == STL_NUM_CONG_TABLE_ENTRIES - 1)
+			printf("\n");
+	}
+	for (i = 0; i < STL_NUM_CONG_TABLE_ENTRIES; i++) {
+		if (i % 4 == 0)
+			printf("%*s%s", indent, "", i == 0 ? "RemoteThreshold:     " : "                     ");
+		printf(" [%02d]=0x%04x", i, blk->RemoteThreshold[i]);
+		if (i % 4 == 3 || i == STL_NUM_CONG_TABLE_ENTRIES - 1)
+			printf("\n");
+	}
+	printf("%*sDownstreamPortEnable:", indent, "");
+	for (i = 0; i < STL_MAX_PORTMASK; i++) {
+		if (i == STL_MAX_PORTMASK / 2)
+			printf("\n%*s                     ", indent, "");
+		printf(" [%02d]=0x%016"PRIx64, i, (uint64)blk->DownstreamPortEnable[i]);
+	}
+	printf("\n");
+}
+
+void ShowPortCongExgSummaryText(PortData *portp, int indent)
+{
+	if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || !portp->pCongExchange) return;
+	if (!portp->nodep->pSwitchInfo) return;
+	if (!portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsCongestionExchangeSupported) return;
+	printf("%*sPort Congestion Exchange:\n", indent, "");
+	PrintStlSwitchCongExgBlkOpareport(indent+4, portp->pCongExchange);
+}
+
+void ShowCongExgBlkSummaryXml(STL_SWITCH_CONG_EXG_BLK *blk, int indent)
+{
+	int i;
+	int subindent = indent+4;
+	char attr[16] = { '\0' };
+
+	XmlPrintDec("DownstreamWeight", blk->DownstreamWeight, subindent);
+	XmlPrintDec("RemoteWeight", blk->RemoteWeight, subindent);
+	XmlPrintDec("LocalWeight", blk->LocalWeight, subindent);
+	XmlPrintHex("ControlBits", blk->u.AsReg8, subindent);
+	for (i = 0; i < STL_NUM_CONG_TABLE_ENTRIES; i++) {
+		snprintf(attr, sizeof(attr), "IND=\"%02d\"", i);
+		XmlPrintHex64AttrTag("LocalThreshold", (uint64)blk->LocalThreshold[i].AsReg16, subindent, attr);
+	}
+	for (i = 0; i < STL_NUM_CONG_TABLE_ENTRIES; i++) {
+		snprintf(attr, sizeof(attr), "IND=\"%02d\"", i);
+		XmlPrintHex64AttrTag("RemoteThreshold", (uint64)blk->RemoteThreshold[i], subindent, attr);
+	}
+	for (i = 0; i < STL_MAX_PORTMASK; i++) {
+		snprintf(attr, sizeof(attr), "IND=\"%02d\"", i);
+		XmlPrintHex64AttrTag("DownstreamPortEnable", (uint64)blk->DownstreamPortEnable[i], subindent, attr);
+	}
+}
+
+void ShowPortCongExgSummaryXml(PortData *portp, int indent)
+{
+	if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || !portp->pCongExchange) return;
+	if (!portp->nodep->pSwitchInfo) return;
+	if (!portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsCongestionExchangeSupported) return;
+	char *tag = "CongestionExchange";
+	printf("%*s<%s>\n", indent, "", tag);
+	ShowCongExgBlkSummaryXml(portp->pCongExchange, indent);
+	printf("%*s</%s>\n", indent, "", tag);
+}
+
 // output verbose summary of an STL Port
+/* Set only while ShowComponentReport() runs so that the Annex A18 data is
+ * added to -o comps and not to the other reports sharing ShowPortSummary(). */
+static boolean g_showVirtInComps = FALSE;
+/* Same purpose for -o brcomps: ShowPortBriefSummary() is shared with other
+ * reports, so the Annex A18 rows are only added while ShowComponentBriefReport()
+ * runs. */
+static boolean g_showVirtInBrComps = FALSE;
+
+/* Per-VPort state: VPortState is an SMA-only attribute (A18.5.3 gives it no SA
+ * record), so it is taken from VPortInfo.PortState, which carries the same
+ * per-VPort PortState that VPortState summarizes. */
+static const char *VPortStateText(const VPortData *vp)
+{
+	return vp->hasVPortInfo ? IbPortStateToText(vp->VPortInfo.u1.s.PortState) : "Unknown";
+}
+
+/* IBTA Annex A18 Virtualization data of one physical port, for -o comps:
+ * VirtualizationInfo, then for each VPort its VNodeInfo, VNodeDescription,
+ * VPortInfo, VPortGUIDInfo and VPortState. Does nothing for ports without
+ * virtualization data (pVirt == NULL: switches, non-virtualized HFIs, or an
+ * FM without Annex A18 support).
+ * detail: 0 = VirtualizationInfo and VPort count only; 1 = adds each VPort's
+ * index/LID/GUID/state, VNodeInfo and VNodeDescription; 2 or more (the
+ * default) = adds VPortInfo and VPortGUIDInfo. */
+static void ShowPortVirtSummary(PortData *portp, Format_t format, int indent, int detail)
+{
+	VirtData *v = portp->pVirt;
+	VPortData *vp;
+	PrintDest_t dest;
+	uint32 j, b, g;
+
+	if (!g_showVirtInComps || !v || g_hard || g_persist)
+		return;
+
+	PrintDestInitFile(&dest, stdout);
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVirtualizationInfo:\n", indent, "");
+		PrintStlVirtualizationInfo(&dest, indent+4, &v->VirtInfo, 0);
+		printf("%*s%u VPort(s):\n", indent, "", v->NumVPorts);
+		for (j = 0; detail >= 1 && j < v->NumVPorts; j++) {
+			vp = &v->VPorts[j];
+
+			printf("%*sVPortIndex: %u LID: 0x%.*x VPortGUID: 0x%016"PRIx64"\n",
+				indent+4, "", vp->VPortIndex,
+				(vp->VPortLID <= IB_MAX_UCAST_LID ? 4:8), vp->VPortLID, vp->VPortGUID);
+			printf("%*sVPortState: %s\n", indent+8, "", VPortStateText(vp));
+			printf("%*sVNodeInfo:\n", indent+8, "");
+			PrintStlVNodeInfo(&dest, indent+12, &vp->VNodeInfo, vp->VPortIndex, FALSE, 0);
+			printf("%*sVNodeDescription:\n", indent+8, "");
+			printf("%*s%.*s\n", indent+12, "", STL_NODE_DESCRIPTION_ARRAY_SIZE,
+				g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString);
+			if (detail >= 2 && vp->hasVPortInfo) {
+				printf("%*sVPortInfo:\n", indent+8, "");
+				PrintStlVPortInfo(&dest, indent+12, &vp->VPortInfo, vp->VPortIndex, FALSE, 0);
+			}
+			for (b = 0; detail >= 2 && b < vp->NumGuidBlocks; b++) {
+				if (!(vp->GuidBlockMask & (1U << b)))
+					continue;
+				printf("%*sVPortGUIDInfo:\n", indent+8, "");
+				PrintStlVPortGUIDInfo(&dest, indent+12, &vp->pGuidBlocks[b],
+					vp->VPortIndex, (uint8_t)b, TRUE, 0);
+			}
+		}
+		break;
+	case FORMAT_XML:
+		printf("%*s<Virtualization>\n", indent, "");
+		printf("%*s<VirtualizationInfo>\n", indent+4, "");
+		XmlPrintDec("VirtualizationEnable", v->VirtInfo.u1.s.VirtualizationEnable, indent+8);
+		XmlPrintDec("ClientReregister", v->VirtInfo.u1.s.ClientReregister, indent+8);
+		XmlPrintDec("PortStateChange", v->VirtInfo.u1.s.PortStateChange, indent+8);
+		XmlPrintDec("Revision", v->VirtInfo.Revision, indent+8);
+		XmlPrintHex8("CapabilityMask", v->VirtInfo.CapabilityMask, indent+8);
+		XmlPrintDec("VPortIndexCap", v->VirtInfo.VPortIndexCap, indent+8);
+		XmlPrintDec("VPortIndexTop", v->VirtInfo.VPortIndexTop, indent+8);
+		printf("%*s</VirtualizationInfo>\n", indent+4, "");
+		XmlPrintDec("NumVPorts", v->NumVPorts, indent+4);
+		for (j = 0; detail >= 1 && j < v->NumVPorts; j++) {
+			vp = &v->VPorts[j];
+
+			printf("%*s<VPort Index=\"%u\">\n", indent+4, "", vp->VPortIndex);
+			XmlPrintHex64("VPortGUID", vp->VPortGUID, indent+8);
+			XmlPrintLID("LID", vp->VPortLID, indent+8);
+			XmlPrintStr("VPortState", VPortStateText(vp), indent+8);
+			printf("%*s<VNodeInfo>\n", indent+8, "");
+			XmlPrintDec("PartitionCap", vp->VNodeInfo.PartitionCap, indent+12);
+			XmlPrintDec("LocalPortNum", vp->VNodeInfo.LocalPortNum, indent+12);
+			XmlPrintDec("NumPorts", vp->VNodeInfo.NumPorts, indent+12);
+			XmlPrintHex64("SystemImageGUID", vp->VNodeInfo.SystemImageGUID, indent+12);
+			XmlPrintHex64("NodeGUID", vp->VNodeInfo.NodeGUID, indent+12);
+			XmlPrintHex64("PortGUID", vp->VNodeInfo.PortGUID, indent+12);
+			printf("%*s</VNodeInfo>\n", indent+8, "");
+			XmlPrintStrLen("VNodeDescription",
+				g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString,
+				STL_NODE_DESCRIPTION_ARRAY_SIZE, indent+8);
+			if (detail >= 2 && vp->hasVPortInfo) {
+				const STL_VPORT_INFO *vi = &vp->VPortInfo;
+
+				printf("%*s<VPortInfo>\n", indent+8, "");
+				XmlPrintStr("PortState", IbPortStateToText(vi->u1.s.PortState), indent+12);
+				XmlPrintDec("LIDRequired", vi->u1.s.LIDRequired, indent+12);
+				XmlPrintDec("ClientReregister", vi->u1.s.ClientReregister, indent+12);
+				XmlPrintDec("GUIDCap", vi->GUIDCap, indent+12);
+				XmlPrintHex16("CapabilityMask", vi->u2.AsReg16, indent+12);
+				XmlPrintDec("LocalPortNum", vi->LocalPortNum, indent+12);
+				XmlPrintDec("P_KeyViolations", vi->P_KeyViolations, indent+12);
+				XmlPrintDec("Q_KeyViolations", vi->Q_KeyViolations, indent+12);
+				XmlPrintLID("LID", vi->LID, indent+12);
+				XmlPrintDec("LIDByVPortIndex", vi->LIDByVPortIndex, indent+12);
+				XmlPrintHex64("ProfileID", vi->ProfileID, indent+12);
+				XmlPrintHex16("SLMask", vi->SLMask, indent+12);
+				printf("%*s</VPortInfo>\n", indent+8, "");
+			}
+			for (b = 0; detail >= 2 && b < vp->NumGuidBlocks; b++) {
+				if (!(vp->GuidBlockMask & (1U << b)))
+					continue;
+				printf("%*s<VPortGUIDInfo Block=\"%u\">\n", indent+8, "", (unsigned)b);
+				for (g = 0; g < STL_VPORT_GUID_INFO_BLOCK_SIZE; g++)
+					XmlPrintHex64("Gid", vp->pGuidBlocks[b].Gid[g], indent+12);
+				printf("%*s</VPortGUIDInfo>\n", indent+8, "");
+			}
+			printf("%*s</VPort>\n", indent+4, "");
+		}
+		printf("%*s</Virtualization>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}
+
+/*
+ * Show PortInfoExtension.VirtualLIDSubfields for any port (HFI or switch) that
+ * advertises them.  The values come from the SA PortInfoRecord extension.
+ */
+static void ShowPortVirtualLIDSubfields(PortData *portp, Format_t format, int indent)
+{
+	const STL_PORT_INFO_EXTENSION *pExt = &portp->PortInfoExtension;
+
+	if (!StlPortHasVirtualLIDSubfields(&portp->PortInfo))
+		return;
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVirtualLIDSubfields Enable: %u\n", indent, "",
+			pExt->VirtualLIDSubfields.Enable);
+		printf("%*s    SLIDCheck: SLIDFilter: 0x%06x Mask: 0x%06x NeighborDevice: %u\n",
+			indent, "",
+			pExt->VirtualLIDSubfields.SLIDCheck.s.SLIDFilter,
+			pExt->VirtualLIDSubfields.SLIDCheck.s.Mask,
+			pExt->VirtualLIDSubfields.SLIDCheck.s.NeighborDevice);
+		printf("%*s    DLIDCheck: target_dlid: 0x%06x Mask: 0x%06x\n",
+			indent, "",
+			pExt->VirtualLIDSubfields.DLIDCheck.s.target_dlid,
+			pExt->VirtualLIDSubfields.DLIDCheck.s.Mask);
+		printf("%*s    DLIDTop: 0x%06x\n", indent, "",
+			pExt->VirtualLIDSubfields.DLIDTop.s.DLID);
+		break;
+	case FORMAT_XML:
+		printf("%*s<VirtualLIDSubfields>\n", indent, "");
+		XmlPrintDec("Enable", pExt->VirtualLIDSubfields.Enable, indent+4);
+		XmlPrintHex32("SLIDFilter", pExt->VirtualLIDSubfields.SLIDCheck.s.SLIDFilter, indent+4);
+		XmlPrintHex32("SLIDMask", pExt->VirtualLIDSubfields.SLIDCheck.s.Mask, indent+4);
+		XmlPrintDec("SLIDNeighborDevice", pExt->VirtualLIDSubfields.SLIDCheck.s.NeighborDevice, indent+4);
+		XmlPrintHex32("DLIDTarget", pExt->VirtualLIDSubfields.DLIDCheck.s.target_dlid, indent+4);
+		XmlPrintHex32("DLIDMask", pExt->VirtualLIDSubfields.DLIDCheck.s.Mask, indent+4);
+		XmlPrintHex32("DLIDTop", pExt->VirtualLIDSubfields.DLIDTop.s.DLID, indent+4);
+		printf("%*s</VirtualLIDSubfields>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}
+
 void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 {
 	STL_PORT_INFO *pPortInfo = &portp->PortInfo;
+	STL_PORT_INFO_EXTENSION *pPortInfoExt = &portp->PortInfoExtension;
+	char psdPortType[10];
+	char psdParent[10] = "None";
 	char buf1[SHOW_BUF_SIZE], buf2[SHOW_BUF_SIZE], buf3[SHOW_BUF_SIZE], buf4[SHOW_BUF_SIZE];
 
 	switch (format) {
 	case FORMAT_TEXT:
+		sprintf(psdPortType, "%s",
+			StlPortSubdivisionPortTypeToText(portp->PsdPortType));
+		if (pPortInfo->CapabilityMask4.s.IsPortSubdivisionSupported &&
+			portp->PortInfoExtension.PortSubdivision.ParentPortNum)
+			sprintf(psdParent, "%3u", portp->PortInfoExtension.PortSubdivision.ParentPortNum);
+
 		if (portp->PortGUID)
 			if (g_persist || g_hard)
-				printf("%*sPortNum: %3u LID: xxxxxxxxxx GUID: 0x%016"PRIx64"\n",
-					indent, "", portp->PortNum, portp->PortGUID);
+				printf("%*sPortNum: %3u Name: %-7s LID: xxxxxxxxxx GUID: 0x%016"PRIx64" PSDPortType: %4s ParentPortNum: %4s\n",
+					indent, "", portp->PortNum, StlGetPortName(&portp->PortInfo, portp->PortNum),
+					portp->PortGUID, psdPortType, psdParent);
 			else
-				printf("%*sPortNum: %3u LID: 0x%.*x GUID: 0x%016"PRIx64"\n",
-					indent, "", portp->PortNum,
+				printf("%*sPortNum: %3u Name: %-7s LID: 0x%.*x GUID: 0x%016"PRIx64" PSDPortType: %4s ParentPortNum: %4s\n",
+					indent, "", portp->PortNum, StlGetPortName(&portp->PortInfo, portp->PortNum),
 					(portp->EndPortLID <= IB_MAX_UCAST_LID ? 4:8),
-					portp->EndPortLID, portp->PortGUID);
+					portp->EndPortLID, portp->PortGUID, psdPortType, psdParent);
 		else
-			printf("%*sPortNum: %3u\n",
-				indent, "", portp->PortNum);
+			printf("%*sPortNum: %3u Name: %-7s PSDPortType: %4s ParentPortNum: %4s\n",
+				indent, "", portp->PortNum, StlGetPortName(&portp->PortInfo, portp->PortNum), psdPortType, psdParent);
 		{
 			PortSelector* portselp = GetPortSelector(portp);
 			if (portselp && portselp->details) {
@@ -2969,9 +3687,6 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 						pPortInfo->PortStates.s.NeighborNormal?"True":"False");
 			}
 			printf("%*sPortType: %-3s\n", indent+4, "", StlPortTypeToText(pPortInfo->PortPhysConfig.s.PortType));
-			printf("%*sBundleNextPort: %-3u         BundleLane: %-3u\n", indent+4, "",
-				pPortInfo->BundleNextPort,
-				pPortInfo->BundleLane);
 			if (g_hard) {
 				printf( "%*sLID:    xxxxxxxxxx              LMC: x               Subnet: xxxxxxxxxxxxxxxxxx\n",
 					indent+4, "");
@@ -3166,6 +3881,10 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 						pPortInfo->VL.PreemptingLimit);
 				}
 			}
+			if (pPortInfo->CapabilityMask3.s.VLSchedulingConfig == VL_SCHED_MODE_BW_METER) {
+				printf( "%*sBwGroup Cap:  %4u\n",
+					indent+4, "", pPortInfo->VL.BwGroupCap);
+			}
 
 			printf("%*sVLFlowControlDisabledMask: 0x%08x\n", indent+4, "", pPortInfo->FlowControlMask);
 			printf("%*sNeighborMode  MgmtAllowed: %3s  FwAuthenBypass: %3s  NeighborNodeType: %s\n",
@@ -3177,10 +3896,18 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 			printf( "%*sCapability 0x%08x: %s\n",
 				indent+4, "",
 				pPortInfo->CapabilityMask.AsReg32, buf1);
+			FormatStlCapabilityMask2(buf1, pPortInfo->CapabilityMask2, sizeof(buf1));
+			printf("%*sCapability2 0x%04x: %s\n",
+				indent+4, "",
+				pPortInfo->CapabilityMask2.AsReg16, buf1);
 			FormatStlCapabilityMask3(buf1, pPortInfo->CapabilityMask3, sizeof(buf1));
 			printf("%*sCapability3 0x%04x: %s\n",
 				indent+4, "",
 				pPortInfo->CapabilityMask3.AsReg16, buf1);
+			FormatStlCapabilityMask4(buf1, pPortInfo->CapabilityMask4, sizeof(buf1));
+			printf( "%*sCapability4 0x%08x: %s\n",
+				indent+4, "",
+				pPortInfo->CapabilityMask4.AsReg32, buf1);
 
 			if (g_persist || g_hard)
 				printf( "%*sViolations: M_Key: xxxxx P_Key: xxxxx Q_Key: xxxxx\n",
@@ -3279,6 +4006,14 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 					indent+4, "",
 					pPortInfo->s3.PartitionEnforcementInbound?"On":"Off",
 					pPortInfo->s3.PartitionEnforcementOutbound?"On":"Off");
+			
+			if (!g_hard) {
+				printf("%*sRC2 9B Control     rc2_9b_enable: 0x%1x    rc10_9b_rc2_1: 0x%1x    rc10_9b_rc2_0: 0x%1x\n",
+					indent+4, "",
+					pPortInfo->Rc29bControl.s.Rc29bEnable,
+					pPortInfo->Rc29bControl.s.Rc109bRc21,
+					pPortInfo->Rc29bControl.s.Rc109bRc20);
+			}
 
 			if (detail > 1) {
 				ShowPortLinkDownReasonLog(portp, format, indent+4, detail-2);
@@ -3298,6 +4033,12 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 						ShowSCSCTable(portp->nodep, portp, i, format, indent+4, detail-2);
 					}
 				}
+				ShowSCVLTable(portp->nodep, portp, Enum_SCVLt, format, indent+4, detail-2);
+				if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || portp->PortNum != 0)
+					ShowSCVLTable(portp->nodep, portp, Enum_SCVLnt, format, indent+4, detail-2);
+				if (getIsVLrSupported(portp->nodep, portp))
+					ShowSCVLTable(portp->nodep, portp, Enum_SCVLr, format, indent+4, detail-2);
+				ShowSitSCVLTTable(portp->nodep, portp, format, indent+4, detail-2);
 			}
 			if (portp->pQOS && (detail > 1) && !g_persist && !g_hard) {
 				ShowVLArbTable(portp, format, indent+4, detail-2);
@@ -3309,27 +4050,80 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 			if (portp->pPortCounters && detail > 2 && ! g_persist && ! g_hard) {
 				ShowPortCounters(portp->pPortCounters, format, indent+4, detail-2);
 			}
+			if (pPortInfo->CapabilityMask4.s.IsPortSubdivisionSupported) {
+				if (g_hard)
+					printf( "%*sPortSubdivision: Active:    xxxx  Supported:    %7s  Enabled:    xxxxxxx\n",
+						indent+4, "",
+						StlLinkWidthToText(pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Supported, buf1, sizeof(buf1)));
+				else
+					printf( "%*sPortSubdivision: Active:    %4s  Supported:    %7s  Enabled:    %7s\n",
+						indent+4, "",
+						StlLinkWidthToText(pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Active, buf1, sizeof(buf1)),
+						StlLinkWidthToText(pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Supported, buf2, sizeof(buf2)),
+						StlLinkWidthToText(pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Enabled, buf3, sizeof(buf3)));
+			}
+			if (! g_hard && portp->nodep && portp->nodep->pSwitchInfo && portp->PortNum > 0 &&
+					portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) {
+				printf( "%*sTelemSrcSel: 0x%016"PRIx64"\n",
+					indent+4, "", pPortInfoExt->TelemSrcSel.AsReg64);
+			}
+			if (! g_hard)
+				ShowPortVirtualLIDSubfields(portp, format, indent+4);
+			if (detail > 1) {
+				if (portp->nodep && portp->nodep->pSwitchInfo) {
+					if (portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) {
+						ShowPortTelemSummaryText(portp, indent+4);
+					}
+					if (portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsCongestionExchangeSupported
+					    && portp->pCongExchange) {
+						ShowPortCongExgSummaryText(portp, indent+4);
+					}
+				}
+			}
 		} else {
-			if (g_hard)
-				printf("%*sWidth: xxxx Speed: xxxxxxx Downgraded? xxx\n",
-					indent+4, "");
-			else
-				printf("%*sWidth: %4s Speed: %7s Downgraded? %s\n",
-					indent+4, "",
-					StlLinkWidthToText(pPortInfo->LinkWidth.Active, buf1, sizeof(buf1)),
-					StlLinkSpeedToText(pPortInfo->LinkSpeed.Active, buf2, sizeof(buf2)),
-					((pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.TxActive) &&
-					 (pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.RxActive))? 
-						" No": "Yes");
+			if (portp->PortInfo.CapabilityMask4.s.IsPortSubdivisionSupported) {
+				if (g_hard)
+					printf("%*sWidth: xxxx Speed: xxxxxxx PSD: (xxxxxxx) Width: xxxx Downgraded? xxx\n",
+						indent+4, "");
+				else
+					printf("%*sWidth: %4s Speed: %7s PortSubdivision: %4s Downgraded? %s\n",
+						indent+4, "",
+						StlLinkWidthToText(pPortInfo->LinkWidth.Active, buf1, sizeof(buf1)),
+						StlLinkSpeedToText(pPortInfo->LinkSpeed.Active, buf2, sizeof(buf2)),
+						StlLinkWidthToText(pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Active, buf1, sizeof(buf1)),
+						((pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.TxActive) &&
+						 (pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.RxActive))? 
+							" No": "Yes");
+			} else {
+				if (g_hard)
+					printf("%*sWidth: xxxx Speed: xxxxxxx Downgraded? xxx\n",
+						indent+4, "");
+				else
+					printf("%*sWidth: %4s Speed: %7s Downgraded? %s\n",
+						indent+4, "",
+						StlLinkWidthToText(pPortInfo->LinkWidth.Active, buf1, sizeof(buf1)),
+						StlLinkSpeedToText(pPortInfo->LinkSpeed.Active, buf2, sizeof(buf2)),
+						((pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.TxActive) &&
+						 (pPortInfo->LinkWidth.Active == pPortInfo->LinkWidthDowngrade.RxActive))? 
+							" No": "Yes");
+			}
 		}
 
 		if (detail && portp->pCableInfoData)
 			ShowCableSummary(portp->pCableInfoData, FORMAT_TEXT, indent+4, detail, pPortInfo->PortPhysConfig.s.PortType);
+		ShowPortVirtSummary(portp, format, indent+4, detail);
 		break;
 	case FORMAT_XML:
 		printf("%*s<PortInfo id=\"0x%016"PRIx64":%u\">\n", indent, "",
 				portp->nodep->NodeInfo.NodeGUID, portp->PortNum);
 		XmlPrintDec("PortNum", portp->PortNum, indent+4);
+		XmlPrintPortName(portp, indent+4);
+
+		if (pPortInfo->CapabilityMask4.s.IsPortSubdivisionSupported) {
+			XmlPrintPortSubdivisionPortType(portp->PsdPortType, indent+4);
+			XmlPrintDec("ParentPortNum", portp->PortInfoExtension.PortSubdivision.ParentPortNum, indent+4);
+		}
+
 		if (portp->PortGUID) {
 			if (! (g_persist || g_hard))
 				XmlPrintLID("LID", portp->EndPortLID,
@@ -3569,6 +4363,10 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 				}
 			}
 
+			if (pPortInfo->CapabilityMask3.s.VLSchedulingConfig == VL_SCHED_MODE_BW_METER) {
+				XmlPrintDec("BwGroupCap", pPortInfo->VL.BwGroupCap,
+					indent+4);
+			}
 
 
 			XmlPrintHex32("VLFlowControlDisabledMask", pPortInfo->FlowControlMask, indent+4);
@@ -3583,9 +4381,16 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 				pPortInfo->CapabilityMask.AsReg32,
 				indent+4);
 			XmlPrintStr("Capability", buf1, indent+4);
+			XmlPrintHex16("CapabilityMask2", pPortInfo->CapabilityMask2.AsReg16, indent+4);
+			FormatStlCapabilityMask2(buf1, pPortInfo->CapabilityMask2, sizeof(buf1));
+			XmlPrintStr("Capability2", buf1, indent+4);
 			XmlPrintHex16("CapabilityMask3", pPortInfo->CapabilityMask3.AsReg16, indent+4);
 			FormatStlCapabilityMask3(buf1, pPortInfo->CapabilityMask3, sizeof(buf1));
 			XmlPrintStr("Capability3", buf1, indent+4);
+			XmlPrintHex32("CapabilityMask4", pPortInfo->CapabilityMask4.AsReg32, indent+4);
+			FormatStlCapabilityMask4(buf1, pPortInfo->CapabilityMask4, sizeof(buf1));
+			XmlPrintStr("Capability4", buf1, indent+4);
+
 			if (g_persist || g_hard) {
 				// noop
 			} else {
@@ -3649,6 +4454,11 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 			if (! g_hard) {
 				XmlPrintHex8("VL15CreditRate", pPortInfo->BufferUnits.s.VL15CreditRate, indent+4);
 			}
+
+			if (! g_hard) {
+				XmlPrintHex8("Rc29bControl", pPortInfo->Rc29bControl.AsReg8, indent+4);
+			}
+
 			if (! g_hard) {
 				XmlPrintStr( "P_KeyEnforcementInbound",
 					pPortInfo->s3.PartitionEnforcementInbound?"On":"Off",
@@ -3680,6 +4490,12 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 						ShowSCSCTable(portp->nodep, portp, i, format, indent+8, detail-2);
 					}
 				}
+				ShowSCVLTable(portp->nodep, portp, Enum_SCVLt, format, indent+8, detail-2);
+				if (portp->nodep->NodeInfo.NodeType != STL_NODE_SW || portp->PortNum != 0)
+					ShowSCVLTable(portp->nodep, portp, Enum_SCVLnt, format, indent+8, detail-2);
+				if (getIsVLrSupported(portp->nodep, portp))
+					ShowSCVLTable(portp->nodep, portp, Enum_SCVLr, format, indent+8, detail-2);
+				ShowSitSCVLTTable(portp->nodep, portp, format, indent+8, detail-2);
 			}
 			if (portp->pQOS && (detail > 1) && !g_persist && !g_hard) {
 				ShowVLArbTable(portp, format, indent+8, detail-2);
@@ -3691,6 +4507,31 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 			if (portp->pPortCounters && detail > 2 && ! g_persist && ! g_hard) {
 				ShowPortCounters(portp->pPortCounters, format, indent+8, detail-2);
 			}
+			if (pPortInfo->CapabilityMask4.s.IsPortSubdivisionSupported) {
+				if (! g_hard) {
+					XmlPrintLinkWidth("PortSubdivisionActive",
+						pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Active, indent+4);
+				}
+				XmlPrintLinkWidth("PortSubdivisionSupported",
+						pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Supported, indent+4);
+				if (! g_hard) {
+					XmlPrintLinkWidth("PortSubdivisionEnabled",
+						pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Enabled, indent+4);
+				}
+			}
+			if (! g_hard && portp->nodep && portp->nodep->pSwitchInfo && portp->PortNum > 0 &&
+					portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) {
+				XmlPrintHex64("TelemSrcSel", pPortInfoExt->TelemSrcSel.AsReg64, indent+4);
+			}
+			if (! g_hard)
+				ShowPortVirtualLIDSubfields(portp, format, indent+4);
+			if (detail > 1 && portp->nodep && portp->nodep->pSwitchInfo) {
+				if (portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported)
+					ShowPortTelemSummaryXml(portp, indent+4);
+				if (portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsCongestionExchangeSupported
+					&& portp->pCongExchange)
+					ShowPortCongExgSummaryXml(portp, indent+4);
+			}
 		} else {
 			if (! g_hard) {
 				XmlPrintLinkWidth("LinkWidthActive",
@@ -3698,9 +4539,19 @@ void ShowPortSummary(PortData *portp, Format_t format, int indent, int detail)
 				XmlPrintLinkSpeed("LinkSpeedActive",
 					pPortInfo->LinkSpeed.Active, indent+4);
 			}
+
+			if (pPortInfo->CapabilityMask4.s.IsPortSubdivisionSupported) {
+				if (! g_hard) {
+					XmlPrintDec("ParentPortNum", pPortInfoExt->PortSubdivision.ParentPortNum, indent+4);
+					XmlPrintLinkWidth("PortSubdivisionActive",
+						pPortInfoExt->PortSubdivision.PortSubdivisionPolicy.Active, indent+4);
+				}
+			}
 		}
 		if (detail && portp->pCableInfoData)
 			ShowCableSummary(portp->pCableInfoData, FORMAT_XML, indent+4, detail, pPortInfo->PortPhysConfig.s.PortType);
+		ShowPortVirtSummary(portp, format, indent+4, detail);
+
 		printf("%*s</PortInfo>\n", indent, "");
 		break;
 	default:
@@ -3760,6 +4611,9 @@ void ShowNodeSummary(NodeData *nodep, Point *focus, Format_t format, int indent,
 			if (g_persist || g_hard) {
 				printf("U1: 0x%02x PortStateChange: x  SwitchLifeTime x\n",
 					pSwitchInfo->u1.AsReg8);
+				printf("%*sU3: 0x%04x SwitchMulticastLifeTime: x  SwitchMulticastVLMask x\n",
+					indent+4, "",
+					pSwitchInfo->u3.AsReg16);
 				printf("%*sU2: 0x%02x: %s\n",
 					indent+4, "",
 					pSwitchInfo->u2.AsReg8,
@@ -3769,12 +4623,27 @@ void ShowNodeSummary(NodeData *nodep, Point *focus, Format_t format, int indent,
 					pSwitchInfo->u1.AsReg8,
 					pSwitchInfo->u1.s.PortStateChange, 
 					pSwitchInfo->u1.s.LifeTimeValue);
+				printf("%*sU3: 0x%04x SwitchMulticastLifeTime: %2u  SwitchMulticastVLMask 0x%02x\n",
+					indent+4, "",
+					pSwitchInfo->u3.AsReg16,
+					pSwitchInfo->u3.s.MulticastLifeTimeValue, 
+					pSwitchInfo->u3.s.MulticastVLMask);
 				printf("%*sU2: 0x%02x: %s\n",
 					indent+4, "",
 					pSwitchInfo->u2.AsReg8,
 					pSwitchInfo->u2.s.EnhancedPort0?"E0 ": "");
 			}
 
+			if (pSwitchInfo->RoutingMode.Supported & STL_ROUTE_HIERARCHICAL) {
+				if (! (g_persist || g_hard)) {
+					printf("%*sHR: RouteTableCap: %2u  OverrideCap %u\n",
+						indent+4, "",
+						pSwitchInfo->HierarchicalRouteTableCap,
+						pSwitchInfo->HierarchicalOverrideCap);
+				} else {
+					printf("%*sHR: xxxxxx: x\n", indent+4, "");
+				}
+			}
 
 			if (! (g_persist || g_hard)) {
 				printf("%*sAR: 0x%04x: %s%s%s%sF%u T%u\n",
@@ -3789,10 +4658,12 @@ void ShowNodeSummary(NodeData *nodep, Point *focus, Format_t format, int indent,
 			} else {
 				printf("%*sAR: xxxxxx: x\n", indent+4, "");
 			}
-			printf("%*sCapabilityMask: 0x%04x: %s%s\n",
+			printf("%*sCapabilityMask: 0x%04x: %s%s%s%s\n",
 					indent+4, "",
 					pSwitchInfo->CapabilityMask.AsReg16,
 					pSwitchInfo->CapabilityMask.s.IsAddrRangeConfigSupported?"ARC ":"",
+					pSwitchInfo->CapabilityMask.s.IsCongestionExchangeSupported?"CE ":"",
+					pSwitchInfo->CapabilityMask.s.IsTelemetryExchangeSupported?"TE ":"",
 					pSwitchInfo->CapabilityMask.s.IsAdaptiveRoutingSupported?"AR ":"");
 
 			if (! (g_persist || g_hard)) {
@@ -3870,6 +4741,12 @@ void ShowNodeSummary(NodeData *nodep, Point *focus, Format_t format, int indent,
 					indent+4);
 				XmlPrintDec("SwitchLifeTime",
 					pSwitchInfo->u1.s.LifeTimeValue,
+					indent+4);
+				XmlPrintDec("SwitchMulticastLifeTime",
+					pSwitchInfo->u3.s.MulticastLifeTimeValue,
+					indent+4);
+				XmlPrintHex8("SwitchMulticastVLMask",
+					pSwitchInfo->u3.s.MulticastVLMask,
 					indent+4);
 			}
 			XmlPrintDec("PartitionEnforcementCap",
@@ -3998,13 +4875,11 @@ void ShowSMSummary(SMData *smp, Format_t format, int indent, int detail)
 		}
 		if (detail) {
 			if (g_hard || g_persist)
-				printf("%*sPortNum: %3u LID: xxxxxxxxxx PortGUID: 0x%016"PRIx64"\n",
-						indent+4, "", smp->portp->PortNum,
-						smp->SMInfoRecord.SMInfo.PortGUID);
+				printf("%*sPortNum: %3u Name: %-7s LID: xxxxxxxxxx PortGUID: 0x%016"PRIx64"\n",
+						indent+4, "", smp->portp->PortNum, StlGetPortName(&smp->portp->PortInfo, smp->portp->PortNum), smp->SMInfoRecord.SMInfo.PortGUID);
 			else
-				printf("%*sPortNum: %3u LID: 0x%.*x PortGUID: 0x%016"PRIx64"\n",
-						indent+4, "", smp->portp->PortNum,
-						(smp->SMInfoRecord.RID.LID <= IB_MAX_UCAST_LID ? 4:8),
+				printf("%*sPortNum: %3u Name: %-7s LID: 0x%.*x PortGUID: 0x%016"PRIx64"\n",
+						indent+4, "", smp->portp->PortNum, StlGetPortName(&smp->portp->PortInfo, smp->portp->PortNum), (smp->SMInfoRecord.RID.LID <= IB_MAX_UCAST_LID ? 4:8),
 						smp->SMInfoRecord.RID.LID, smp->SMInfoRecord.SMInfo.PortGUID);
 			if (g_hard)
 				printf("%*sSM_Key: xxxxxxxxxxxxxxxxxx Priority: xxx ActCount: xxxxxxxxxx\n",
@@ -4121,6 +4996,7 @@ void ShowComponentReport(Point *focus, Format_t format, int indent, int detail)
 	cl_map_item_t *p;
 	uint32 count = 0;
 
+	g_showVirtInComps = TRUE;
 	switch (format) {
 	case FORMAT_TEXT:
 		printf("%*sComponent Summary\n", indent, "");
@@ -4169,6 +5045,7 @@ void ShowComponentReport(Point *focus, Format_t format, int indent, int detail)
 		break;
 	}
 	ShowAllSMSummary(focus, format, indent, detail);
+	g_showVirtInComps = FALSE;
 	switch (format) {
 	case FORMAT_TEXT:
 		DisplaySeparator();
@@ -4595,36 +5472,123 @@ void ShowSizesReport(void)
 	printf("sizeof(STL_LINK_RECORD)=%u\n", (unsigned)sizeof(STL_LINK_RECORD));
 }
 
+/* IBTA Annex A18 Virtualization data of one physical port, for -o brcomps:
+ * a one-line VirtualizationInfo summary and one line per VPort giving its
+ * VNode (VHCA) and VPort identity. VPortState is the PortState of the SA
+ * VPortInfoRecord (VPortState has no SA record). No-op for ports without
+ * virtualization data (pVirt == NULL). */
+static void ShowPortVirtBriefSummary(PortData *portp, Format_t format, int indent)
+{
+	VirtData *v = portp->pVirt;
+	VPortData *vp;
+	uint32 j, k;
+	uint32 vhcas = 0;
+
+	if (!g_showVirtInBrComps || !v || g_hard || g_persist)
+		return;
+
+	for (j = 0; j < v->NumVPorts; j++) {
+		for (k = 0; k < j; k++) {
+			if (v->VPorts[k].VNodeInfo.NodeGUID == v->VPorts[j].VNodeInfo.NodeGUID)
+				break;
+		}
+		if (k == j)
+			vhcas++;
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVirt: VPorts: %u VHCAs: %u IndexTop: %u IndexCap: %u Enabled: %s\n",
+			indent, "", v->NumVPorts, vhcas,
+			v->VirtInfo.VPortIndexTop, v->VirtInfo.VPortIndexCap,
+			v->VirtInfo.u1.s.VirtualizationEnable ? "Yes" : "No");
+		for (j = 0; j < v->NumVPorts; j++) {
+			vp = &v->VPorts[j];
+
+			printf("%*sVPort %4u 0x%06x 0x%016"PRIx64" %-6s VNode 0x%016"PRIx64" %.*s\n",
+				indent+4, "", vp->VPortIndex, vp->VPortLID, vp->VPortGUID,
+				vp->hasVPortInfo ? IbPortStateToText(vp->VPortInfo.u1.s.PortState) : "?",
+				vp->VNodeInfo.NodeGUID,
+				STL_NODE_DESCRIPTION_ARRAY_SIZE,
+				g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString);
+		}
+		break;
+	case FORMAT_XML:
+		printf("%*s<Virtualization>\n", indent, "");
+		XmlPrintDec("VirtualizationEnable", v->VirtInfo.u1.s.VirtualizationEnable, indent+4);
+		XmlPrintDec("VPortIndexCap", v->VirtInfo.VPortIndexCap, indent+4);
+		XmlPrintDec("VPortIndexTop", v->VirtInfo.VPortIndexTop, indent+4);
+		XmlPrintDec("NumVPorts", v->NumVPorts, indent+4);
+		XmlPrintDec("NumVHCAs", vhcas, indent+4);
+		for (j = 0; j < v->NumVPorts; j++) {
+			vp = &v->VPorts[j];
+
+			printf("%*s<VPort Index=\"%u\">\n", indent+4, "", vp->VPortIndex);
+			XmlPrintHex64("VPortGUID", vp->VPortGUID, indent+8);
+			XmlPrintLID("LID", vp->VPortLID, indent+8);
+			if (vp->hasVPortInfo)
+				XmlPrintStr("VPortState",
+					IbPortStateToText(vp->VPortInfo.u1.s.PortState), indent+8);
+			XmlPrintHex64("VNodeGUID", vp->VNodeInfo.NodeGUID, indent+8);
+			XmlPrintStrLen("VNodeDescription",
+				g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString,
+				STL_NODE_DESCRIPTION_ARRAY_SIZE, indent+8);
+			printf("%*s</VPort>\n", indent+4, "");
+		}
+		printf("%*s</Virtualization>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}
+
 // output brief summary of a IB Port
 void ShowPortBriefSummary(PortData *portp, Format_t format, int indent, int detail)
 {
 	char buf1[SHOW_BUF_SIZE], buf2[SHOW_BUF_SIZE];
+	char buf3[SHOW_BUF_SIZE];
 
 	switch (format) {
 	case FORMAT_TEXT:
-		if (portp->PortGUID)
+		sprintf(buf1, "%3u  %-7s", portp->PortNum, StlGetPortName(&portp->PortInfo, portp->PortNum));
+
+		if (portp->PortGUID) {
 			if (g_hard || g_persist)
-				printf("%*s%3u xxxxxx 0x%016"PRIx64,
-					indent, "", portp->PortNum,
-					portp->PortGUID);
+				printf("%*s%4s xxxxxx 0x%016"PRIx64, indent, "", buf1, portp->PortGUID);
 			else
-				printf("%*s%3u 0x%04x 0x%016"PRIx64,
-					indent, "", portp->PortNum,
-					portp->EndPortLID, portp->PortGUID);
-		else
-			printf("%*s%3u                          ",
-				indent, "", portp->PortNum);
+				printf("%*s%4s 0x%06x 0x%016"PRIx64, indent, "", buf1, portp->EndPortLID, portp->PortGUID);
+		} else {
+			printf("%*s%4s                          ", indent, "", buf1);
+		}
+
 		if (g_hard)
-			printf(" xxxx xxxxxxx\n");
-		else
-			printf(" %4s %7s\n",
+			printf(" xxxx xxxxxxx xxxxxxx xxx xxxx\n");
+		else {
+			char parent[10] = "None";
+
+			printf("%s", ((portp->PortGUID) ? "" : "  "));
+			if (portp->PortInfoExtension.PortSubdivision.ParentPortNum)
+				sprintf(parent, "%3u", portp->PortInfoExtension.PortSubdivision.ParentPortNum);
+			printf("%4s %7s %4s %4s   %4s\n",
 				StlLinkWidthToText(portp->PortInfo.LinkWidth.Active, buf1, sizeof(buf1)),
-				StlLinkSpeedToText(portp->PortInfo.LinkSpeed.Active, buf2, sizeof(buf2)));
+				StlLinkSpeedToText(portp->PortInfo.LinkSpeed.Active, buf2, sizeof(buf2)),
+				StlPortSubdivisionPortTypeToText(portp->PsdPortType),
+				parent,
+				StlLinkWidthToText(((portp->PortInfo.CapabilityMask4.s.IsPortSubdivisionSupported) ?
+					portp->PortInfoExtension.PortSubdivision.PortSubdivisionPolicy.Active :
+					portp->PortInfo.LinkWidth.Active), buf3, sizeof(buf3)));
+		}
+		ShowPortVirtBriefSummary(portp, format, indent+4);
 		break;
 	case FORMAT_XML:
 		printf("%*s<Port id=\"0x%016"PRIx64":%u\">\n", indent, "",
 				portp->nodep->NodeInfo.NodeGUID, portp->PortNum);
 		XmlPrintDec("PortNum", portp->PortNum, indent+4);
+		XmlPrintPortName(portp, indent+4);
+		if (portp->PortInfo.CapabilityMask4.s.IsPortSubdivisionSupported) {
+			XmlPrintPortSubdivisionPortType(portp->PsdPortType, indent+4);
+			XmlPrintDec("ParentPortNum", portp->PortInfoExtension.PortSubdivision.ParentPortNum, indent+4);
+		}
 		if (portp->PortGUID) {
 			if (! (g_hard || g_persist)) {
 				XmlPrintLID("LID",
@@ -4642,7 +5606,17 @@ void ShowPortBriefSummary(PortData *portp, Format_t format, int indent, int deta
 				portp->PortInfo.LinkWidth.Active, indent+4);
 			XmlPrintLinkSpeed("LinkSpeedActive",
 				portp->PortInfo.LinkSpeed.Active, indent+4);
+			if (portp->PortInfo.CapabilityMask4.s.IsPortSubdivisionSupported) {
+				XmlPrintLinkWidth("PortSubdivisionActive",
+					portp->PortInfoExtension.PortSubdivision.PortSubdivisionPolicy.Active, indent+4);
+			}
+			if (portp->nodep && portp->nodep->pSwitchInfo && portp->PortNum > 0 &&
+					portp->nodep->pSwitchInfo->SwitchInfoData.CapabilityMask.s.IsTelemetryExchangeSupported) {
+				XmlPrintHex64("TelemSrcSel", portp->PortInfoExtension.TelemSrcSel.AsReg64, indent+4);
+			}
 		}
+		ShowPortVirtBriefSummary(portp, format, indent+4);
+
 		printf("%*s</Port>\n", indent, "");
 		break;
 	default:
@@ -4654,7 +5628,7 @@ void ShowPortBriefSummaryHeadings(Format_t format, int indent, int detail)
 {
 	switch (format) {
 	case FORMAT_TEXT:
-		printf("%*sPort LID   PortGUID           Width Speed\n", indent, "");
+		printf("%*sPort Name    LID      PortGUID          Width Speed  PSD  Parent Width\n", indent, "");
 		break;
 	case FORMAT_XML:
 		break;
@@ -4878,6 +5852,7 @@ void ShowSMBriefSummary(SMData *smp, Format_t format, int indent, int detail)
 		}
 		// we output this additional information to aid topology SM verify
 		XmlPrintDec("PortNum", smp->portp->PortNum, indent+4);
+		XmlPrintPortName(smp->portp, indent+4);
 		if (smp->portp->PortGUID) {
 			XmlPrintHex64("PortGUID", smp->portp->PortGUID, indent+4);
 		}
@@ -4934,6 +5909,7 @@ void ShowVerifySMBriefSummary(SMData *smp,
 					smp->portp->nodep->NodeInfo.NodeGUID,
 					indent+4);
 		XmlPrintDec("PortNum", smp->portp->PortNum, indent+4);
+		XmlPrintPortName(smp->portp, indent+4);
 		if (smp->portp->PortGUID) {
 			XmlPrintHex64("PortGUID", smp->portp->PortGUID, indent+4);
 		}
@@ -5076,6 +6052,8 @@ void ShowComponentBriefReport(Point *focus, Format_t format, int indent, int det
 	cl_map_item_t *p;
 	uint32 count = 0;
 
+	g_showVirtInBrComps = TRUE;
+
 	switch (format) {
 	case FORMAT_TEXT:
 		printf("%*sComponent Brief Summary\n", indent, "");
@@ -5127,6 +6105,7 @@ void ShowComponentBriefReport(Point *focus, Format_t format, int indent, int det
 		break;
 	}
 	ShowAllSMBriefSummary(focus, format, indent, detail);
+	g_showVirtInBrComps = FALSE;
 	switch (format) {
 	case FORMAT_TEXT:
 		DisplaySeparator();
@@ -5851,6 +6830,85 @@ void ShowLinkErrorSummary(PortData *portp1, Format_t format, int indent, int det
 	ShowLinkToBriefSummary(portp1->neighbor, "<-> ", TRUE, 0, ShowLinkPortErrorSummaryCallback, format, indent, detail);
 }
 
+/* LinkPortSummaryDetailCallback_t: Annex A18 summary under a physical port in
+ * -o links. Returns immediately for ports without virtualization data (all
+ * switch ports and non-virtualized HFI ports), so their output is unchanged. */
+static void ShowVirtLinkPortDetail(uint64 context, PortData *portp,
+		Format_t format, int indent, int detail)
+{
+	VirtData *v = portp->pVirt;
+	VPortData *vp;
+	uint32 j, k;
+	uint32 active = 0;
+	uint32 vhcas = 0;
+
+	if (!v)
+		return;
+
+	for (j = 0; j < v->NumVPorts; j++) {
+		vp = &v->VPorts[j];
+
+		if (vp->hasVPortInfo && vp->VPortInfo.u1.s.PortState == IB_PORT_ACTIVE)
+			active++;
+		for (k = 0; k < j; k++) {
+			if (v->VPorts[k].VNodeInfo.NodeGUID == vp->VNodeInfo.NodeGUID)
+				break;
+		}
+		if (k == j)
+			vhcas++;
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVirt: VPorts: %u Active: %u VHCAs: %u IndexTop: %u IndexCap: %u\n",
+			indent, "", v->NumVPorts, active, vhcas,
+			v->VirtInfo.VPortIndexTop, v->VirtInfo.VPortIndexCap);
+		if (detail) {
+			for (j = 0; j < v->NumVPorts; j++) {
+				vp = &v->VPorts[j];
+
+				printf("%*sVPort %5u LID 0x%.*x %-6s VNodeGUID 0x%016"PRIx64" %.*s\n",
+					indent+4, "",
+					vp->VPortIndex,
+					(vp->VPortLID <= IB_MAX_UCAST_LID ? 4:8), vp->VPortLID,
+					vp->hasVPortInfo ? IbPortStateToText(vp->VPortInfo.u1.s.PortState) : "?",
+					vp->VNodeInfo.NodeGUID,
+					STL_NODE_DESCRIPTION_ARRAY_SIZE,
+					g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString);
+			}
+		}
+		break;
+	case FORMAT_XML:
+		printf("%*s<Virtualization>\n", indent, "");
+		XmlPrintDec("VPortIndexCap", v->VirtInfo.VPortIndexCap, indent+4);
+		XmlPrintDec("VPortIndexTop", v->VirtInfo.VPortIndexTop, indent+4);
+		XmlPrintDec("NumVPorts", v->NumVPorts, indent+4);
+		XmlPrintDec("NumActiveVPorts", active, indent+4);
+		XmlPrintDec("NumVHCAs", vhcas, indent+4);
+		if (detail) {
+			for (j = 0; j < v->NumVPorts; j++) {
+				vp = &v->VPorts[j];
+
+				printf("%*s<VPort Index=\"%u\">\n", indent+4, "", vp->VPortIndex);
+				XmlPrintHex64("VPortGUID", vp->VPortGUID, indent+8);
+				XmlPrintLID("LID", vp->VPortLID, indent+8);
+				if (vp->hasVPortInfo)
+					XmlPrintStr("PortState",
+						IbPortStateToText(vp->VPortInfo.u1.s.PortState), indent+8);
+				XmlPrintHex64("VNodeGUID", vp->VNodeInfo.NodeGUID, indent+8);
+				XmlPrintStrLen("VNodeDesc",
+					g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString,
+					STL_NODE_DESCRIPTION_ARRAY_SIZE, indent+8);
+				printf("%*s</VPort>\n", indent+4, "");
+			}
+		}
+		printf("%*s</Virtualization>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}
+
 // output summary of Links for given report
 void ShowLinksReport(Point *focus, report_t report, Format_t format, int indent, int detail)
 {
@@ -5987,6 +7045,95 @@ void ShowLinksReport(Point *focus, report_t report, Format_t format, int indent,
 		break;
 	}
 }
+
+/* LinkPortSummaryDetailCallback_t for -o vlinks: context carries the report's
+ * detail level (see ShowVLinksReport()). */
+static void ShowVLinkPortCallback(uint64 context, PortData *portp,
+		Format_t format, int indent, int detail)
+{
+	ShowVirtLinkPortDetail(0, portp, format, indent, (int)context);
+}
+
+// IBTA Annex A18 Virtualization: report per-physical-port VPort/VHCA summary
+// (a standalone sibling of ShowLinksReport(), so -o links stays exactly as
+// it was before Annex A18 support was added). Walks every physical port in
+// the fabric the same way BuildVPortLidMap() does (not just link "from"
+// endpoints, since every physical HFI port - not just one side of a link -
+// can have pVirt), and reuses the existing ShowVirtLinkPortDetail() renderer
+// unchanged; that renderer already no-ops for ports with no virtualization
+// data (portp->pVirt == NULL), so only virtualization-enabled ports produce
+// output here.
+void ShowVLinksReport(Point *focus, Format_t format, int indent, int detail)
+{
+	LIST_ITEM *p;
+	PortData *portp;
+	uint32 count = 0;
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVPort/VHCA Link Summary\n", indent, "");
+		break;
+	case FORMAT_XML:
+		printf("%*s<VLinkSummary>\n", indent, "");
+		indent+=4;
+		break;
+	default:
+		break;
+	}
+	ShowPointFocus(focus, FIND_FLAG_FABRIC, format, indent, detail);
+
+	/* Consistent with -o comps/brcomps (ShowPortVirtSummary/
+	 * ShowPortVirtBriefSummary): VPort data is SM-assigned, not permanent
+	 * hardware or persistent data, so it is not reported with -H or -P. */
+	if (g_hard || g_persist) {
+		switch (format) {
+		case FORMAT_TEXT:
+			printf("%*sReport skipped: -H or -P option specified\n", indent, "");
+			break;
+		case FORMAT_XML:
+			printf("%*s<!-- Report skipped: -H or -P option specified -->\n", indent, "");
+			break;
+		default:
+			break;
+		}
+		goto done;
+	}
+
+	for (p = QListHead(&g_Fabric.AllPorts); p != NULL; p = QListNext(&g_Fabric.AllPorts, p)) {
+		portp = (PortData *)QListObj(p);
+
+		if (!portp->pVirt)
+			continue;
+		if (! ComparePortPoint(portp, focus))
+			continue;
+		count++;
+		/* Identify the physical port (node GUID, port number, name, node
+		 * description) the VPorts belong to, then nest the virtualization
+		 * summary under it.  ShowLinkPortBriefSummary() only invokes the
+		 * callback when its detail is non-zero and passes detail-1, so run it
+		 * with detail 1 and hand the report's real detail level to the
+		 * callback through the context. */
+		ShowLinkPortBriefSummary(portp, "Port", (uint64)detail,
+				ShowVLinkPortCallback, format, indent, 1);
+	}
+
+done:
+	switch (format) {
+	case FORMAT_TEXT:
+		if (!(g_hard || g_persist))
+			printf("%*s%u Virtualization-enabled Port(s) Found\n", indent, "", count);
+		DisplaySeparator();
+		break;
+	case FORMAT_XML:
+		if (!(g_hard || g_persist))
+			XmlPrintDec("VLinkCount", count, indent);
+		indent-=4;
+		printf("%*s</VLinkSummary>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}	// End of ShowVLinksReport()
 
 // output summary of all slow IB Links
 // detail = 0,1 -> link running < best enabled speed/width
@@ -6260,7 +7407,7 @@ void ShowSlowLinkReport(LinkReport_t report, boolean one_report, Point *focus, F
 				}
 			}
 
-			// Link connected with mismatched speed potential (bi-directional link not symetric)
+			// Link connected with mismatched speed potential (bi-directional link not symmetric)
 			if (firstloop <= 3) {
 				if ( 
 					/* Bidirectional speed and width should match */
@@ -6329,7 +7476,7 @@ void ShowLinkInfoReport(Point *focus, Format_t format, int indent, int detail)
 	printf( "%*s%u Links in Fabric%s\n", indent, "",g_Fabric.LinkCount, detail?":":"" );
 	if (detail) {
 		printf("%*s   NodeGUID       Type   LID  LMC     Name          \n", indent, "");
-		printf("%*sEgress LinkSpeed  Type      NodeGUID       Port    LID       Name       \n", indent, "");
+		printf("%*sEgress   Name   LinkSpeed Type      NodeGUID       Port    Name    LID      Node Name  \n", indent, "");
 	}
 
 	// First the switches
@@ -6355,9 +7502,11 @@ void ShowLinkInfoReport(Point *focus, Format_t format, int indent, int detail)
 			if (!portp2)
 				continue;
 			if (portp2->neighbor) {
-				printf("%3u      %s      %s  0x%016"PRIx64" %3u    %5u  %.*s \n", portp2->PortNum,
+				printf("%3u      %-7s %s      %s  0x%016"PRIx64" %3u    %-7s %5u  %.*s \n",
+					portp2->PortNum, StlGetPortName(&portp2->PortInfo, portp2->PortNum),	
 					StlStaticRateToText(portp2->rate), StlNodeTypeToText(portp2->neighbor->nodep->NodeInfo.NodeType),
-					portp2->neighbor->nodep->NodeInfo.NodeGUID, portp2->neighbor->PortNum,
+					portp2->neighbor->nodep->NodeInfo.NodeGUID,
+					portp2->neighbor->PortNum, StlGetPortName(&portp2->neighbor->PortInfo, portp2->neighbor->PortNum),
 					portp2->neighbor->EndPortLID, NODE_DESCRIPTION_ARRAY_SIZE,
 					g_noname?g_name_marker:(char*)portp2->neighbor->nodep->NodeDesc.NodeString);
 			}
@@ -6386,10 +7535,11 @@ void ShowLinkInfoReport(Point *focus, Format_t format, int indent, int detail)
 				g_noname?g_name_marker:(char*)portp1->nodep->NodeDesc.NodeString);
 
 			if (portp1->neighbor){
-				printf("%3u      %s      %s  0x%016"PRIx64" %3u    %5u  %.*s\n", portp1->PortNum,
+				printf("%3u      %-7s %s      %s  0x%016"PRIx64" %3u    %-7s %5u  %.*s\n",
+					portp1->PortNum, StlGetPortName(&portp1->PortInfo, portp1->PortNum),
 					StlStaticRateToText(portp1->rate), StlNodeTypeToText(portp1->neighbor->nodep->NodeInfo.NodeType),
-					portp1->neighbor->nodep->NodeInfo.NodeGUID, portp1->neighbor->PortNum,
-					portp1->neighbor->EndPortLID, NODE_DESCRIPTION_ARRAY_SIZE,
+					portp1->neighbor->nodep->NodeInfo.NodeGUID,
+					portp1->neighbor->PortNum,  StlGetPortName(&portp1->neighbor->PortInfo, portp1->neighbor->PortNum), portp1->neighbor->EndPortLID, NODE_DESCRIPTION_ARRAY_SIZE,
 					g_noname?g_name_marker:(char*)portp1->neighbor->nodep->NodeDesc.NodeString);
 			}
 
@@ -6660,7 +7810,7 @@ static void ValidateCLFabricSummaryCallback(FabricData_t *fabricp, const char *n
       /*printf("%*s%s summary: %d devices, %d HFIs, %d switches, %d connections, %d routing decisions, %d analyzed routes, %d incomplete routes\n", 
              indent, "", 
              name, (int)cl_qmap_count(&fabricp->map_guid_to_ib_device), QListCount(&fabricp->FIs), QListCount(&fabricp->Switches), 
-             fabricp->ConnectionCount, fabricp->RouteCount, totalPaths, totalBadPaths);*/ // DEBUG_CODE --- ??? 
+             fabricp->ConnectionCount, fabricp->RouteCount, totalPaths, totalBadPaths);*/
       printf("%*s%s summary: %d devices, %d HFIs, %d switches,\n", 
              indent, "", 
              name, (int)cl_qmap_count(&fabricp->map_guid_to_ib_device), QListCount(&fabricp->FIs), QListCount(&fabricp->Switches)); 
@@ -7231,6 +8381,141 @@ FSTATUS ClearAllPortCountersAndShow(EUI64 portGuid, Point *focus, boolean cleara
 	return FSUCCESS;	// TBD
 }
 
+/* True if this VPort has its own LID: not the always-present VPort0 (which
+ * mirrors the physical LID) and not a VPort sharing another VPort's LID via
+ * LIDByVPortIndex (LIDRequired=0). */
+static boolean VPortOwnsLid(const VPortData *vp)
+{
+	if (vp->VPortIndex == 0 || vp->VPortLID == 0)
+		return FALSE;
+	if (vp->hasVPortInfo)
+		return vp->VPortInfo.u1.s.LIDRequired ? TRUE : FALSE;
+	return (vp->VPortLID != vp->physPortp->EndPortLID) ? TRUE : FALSE;
+}
+
+/* Build a LID-sorted, LID-deduplicated map of every VPort that owns a LID.
+ * Returns the total count (focus not yet applied — filtered at print time). */
+static uint32 BuildVPortLidMap(cl_qmap_t *map)
+{
+	LIST_ITEM *p;
+	PortData *pp;
+	VPortData *vp;
+	uint32 j;
+	uint32 total = 0;
+
+	cl_qmap_init(map, NULL);
+	for (p = QListHead(&g_Fabric.AllPorts); p != NULL; p = QListNext(&g_Fabric.AllPorts, p)) {
+		pp = (PortData *)QListObj(p);
+
+		if (!pp->pVirt)
+			continue;
+		for (j = 0; j < pp->pVirt->NumVPorts; j++) {
+			vp = &pp->pVirt->VPorts[j];
+
+			if (!VPortOwnsLid(vp)) {
+				continue;
+			}
+			if (&vp->LidEntry == cl_qmap_insert(map, vp->VPortLID, &vp->LidEntry))
+				total++;
+		}
+	}
+	return total;
+}
+
+/* Print the VPort LID section of the LID Summary. Prints nothing when the
+ * fabric has no VPort-owned LIDs, so output is identical for non-virtualized
+ * fabrics. */
+static void ShowVPortLIDs(Point *focus, Format_t format, int indent, int detail)
+{
+	cl_qmap_t map;
+	cl_map_item_t *m;
+	VPortData *vp;
+	PortData *pp;
+	char vname[12];
+	uint32 total;
+	uint32 ct = 0;
+
+	total = BuildVPortLidMap(&map);
+	if (!total)
+		return;
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*s%u VPort LID(s) in Fabric%s\n", indent, "", total, detail?":":"");
+		break;
+	case FORMAT_XML:
+		XmlPrintDec("FabricVPortLIDCount", total, indent);
+		break;
+	default:
+		break;
+	}
+
+	for (m = cl_qmap_head(&map); m != cl_qmap_end(&map); m = cl_qmap_next(m)) {
+		vp = PARENT_STRUCT(m, VPortData, LidEntry);
+		pp = vp->physPortp;
+
+		if (!ComparePortPoint(pp, focus))
+			continue;
+
+		if (detail) {
+			snprintf(vname, sizeof(vname), "vp%u", vp->VPortIndex);
+			switch (format) {
+			case FORMAT_TEXT:
+				if (!ct)
+					printf("%*s   LID(Range) VNodeGUID         Port Name    Type VNode Name\n", indent, "");
+				printf("%*s0x%.*x        0x%016"PRIx64" %3u %-7s %3.3s  %.*s\n",
+					indent, "",
+					(vp->VPortLID <= IB_MAX_UCAST_LID ? 4:8), vp->VPortLID,
+					vp->VNodeInfo.NodeGUID,
+					vp->VNodeInfo.LocalPortNum,
+					vname,
+					"VFI",
+					STL_NODE_DESCRIPTION_ARRAY_SIZE,
+					g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString);
+				printf("%*s              VPortGUID 0x%016"PRIx64" Parent 0x%016"PRIx64" %3u LID 0x%.*x\n",
+					indent, "",
+					vp->VPortGUID,
+					pp->nodep->NodeInfo.NodeGUID, pp->PortNum,
+					(pp->EndPortLID <= IB_MAX_UCAST_LID ? 4:8), pp->EndPortLID);
+				break;
+			case FORMAT_XML:
+				if (!ct)
+					printf("%*s<VPortLIDs>\n", indent, "");
+				printf("%*s<Value LID=\"0x%.*x\">\n", indent+4, "",
+					(vp->VPortLID <= IB_MAX_UCAST_LID ? 4:8), vp->VPortLID);
+				XmlPrintDec("VPortIndex", vp->VPortIndex, indent+8);
+				XmlPrintHex64("VPortGUID", vp->VPortGUID, indent+8);
+				XmlPrintHex64("VNodeGUID", vp->VNodeInfo.NodeGUID, indent+8);
+				XmlPrintDec("VPortNum", vp->VNodeInfo.LocalPortNum, indent+8);
+				XmlPrintStrLen("VNodeDesc",
+					g_noname?g_name_marker:(char*)vp->VNodeDesc.NodeString,
+					STL_NODE_DESCRIPTION_ARRAY_SIZE, indent+8);
+				XmlPrintHex64("ParentNodeGUID", pp->nodep->NodeInfo.NodeGUID, indent+8);
+				XmlPrintDec("ParentPortNum", pp->PortNum, indent+8);
+				XmlPrintLID("ParentLID", pp->EndPortLID, indent+8);
+				printf("%*s</Value>\n", indent+4, "");
+				break;
+			default:
+				break;
+			}
+		}
+		ct++;
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*s%u Reported VPort LID(s)\n", indent, "", ct);
+		break;
+	case FORMAT_XML:
+		if (detail && ct)
+			printf("%*s</VPortLIDs>\n", indent, "");
+		XmlPrintDec("ReportedVPortLIDCount", ct, indent);
+		break;
+	default:
+		break;
+	}
+}
+
 // output summary of all LIDs
 void ShowAllLIDReport(Point *focus, Format_t format, int indent, int detail)
 {
@@ -7280,7 +8565,7 @@ void ShowAllLIDReport(Point *focus, Format_t format, int indent, int detail)
 			if (!ct_lid) {
 				switch (format) {
 				case FORMAT_TEXT:
-					printf("%*s   LID(Range) NodeGUID          Port Type Name\n", indent, "");
+					printf("%*s   LID(Range) NodeGUID          Port Name    Type Node Name\n", indent, "");
 					if (g_topology_in_file)
 						printf("%*s              NodeDetails          PortDetails\n", indent, "");
 					break;
@@ -7299,8 +8584,9 @@ void ShowAllLIDReport(Point *focus, Format_t format, int indent, int detail)
 				else
 					printf( "-0x%.*x", ((portp->PortInfo.LID + lmc_range) <= IB_MAX_UCAST_LID ? 4:8),
 						portp->PortInfo.LID + lmc_range );
-				printf( " 0x%016"PRIx64" %3u %s %s\n",
+				printf( " 0x%016"PRIx64" %3u %-7s %3.3s  %s\n",
 					nodep->NodeInfo.NodeGUID, portp->PortNum,
+					StlGetPortName(&portp->PortInfo, portp->PortNum),
 					StlNodeTypeToText(nodep->NodeInfo.NodeType),
 					g_noname?g_name_marker:(char*)nodep->NodeDesc.NodeString );
 				if (nodep->enodep && nodep->enodep->details)
@@ -7357,6 +8643,58 @@ void ShowAllLIDReport(Point *focus, Format_t format, int indent, int detail)
 	}
 
 }	// End of ShowAllLIDReport()
+
+// IBTA Annex A18 Virtualization: report VPort LIDs (a standalone sibling of
+// ShowAllLIDReport(), so -o lids stays exactly as it was before Annex A18
+// support was added). Uses the existing VPortOwnsLid/BuildVPortLidMap/
+// ShowVPortLIDs helpers unchanged; ShowVPortLIDs() already prints its own
+// complete per-VPort section (including its own <VPortLIDs> XML wrapper),
+// so this function only supplies the outer report title/focus/wrapper.
+void ShowVLIDsReport(Point *focus, Format_t format, int indent, int detail)
+{
+	switch (format) {
+	case FORMAT_TEXT:
+		printf("%*sVPort LID Summary\n", indent, "");
+		break;
+	case FORMAT_XML:
+		printf("%*s<VPortLIDSummary>\n", indent, "");
+		indent+=4;
+		break;
+	default:
+		break;
+	}
+	ShowPointFocus(focus, FIND_FLAG_FABRIC, format, indent, detail);
+
+	/* Consistent with -o comps/brcomps (ShowPortVirtSummary/
+	 * ShowPortVirtBriefSummary): VPort LIDs are SM-assigned, transient
+	 * data, so they are not reported with -H or -P. */
+	if (g_hard || g_persist) {
+		switch (format) {
+		case FORMAT_TEXT:
+			printf("%*sReport skipped: -H or -P option specified\n", indent, "");
+			break;
+		case FORMAT_XML:
+			printf("%*s<!-- Report skipped: -H or -P option specified -->\n", indent, "");
+			break;
+		default:
+			break;
+		}
+	} else {
+		ShowVPortLIDs(focus, format, indent, detail);
+	}
+
+	switch (format) {
+	case FORMAT_TEXT:
+		DisplaySeparator();
+		break;
+	case FORMAT_XML:
+		indent-=4;
+		printf("%*s</VPortLIDSummary>\n", indent, "");
+		break;
+	default:
+		break;
+	}
+}	// End of ShowVLIDsReport()
 
 // output linear FDB
 void ShowLinearFDBReport(Point *focus, Format_t format, int indent, int detail)
@@ -9200,6 +10538,7 @@ void ReportCallback(PortData *portp1, PortData *portp2, STL_LID dlid, boolean is
 			if (portp1->PortGUID)
 				XmlPrintHex64("PortGUID", portp1->PortGUID, indent+8);
 			XmlPrintDec("PortNum", portp1->PortNum, indent+8);
+			XmlPrintPortName(portp1, indent+4);
 			XmlPrintNodeType(portp1->nodep->NodeInfo.NodeType,
 						indent+8);
 			XmlPrintNodeDesc((char*)portp1->nodep->NodeDesc.NodeString, indent+8);
@@ -9213,6 +10552,7 @@ void ReportCallback(PortData *portp1, PortData *portp2, STL_LID dlid, boolean is
 			if (portp2->PortGUID)
 				XmlPrintHex64("PortGUID", portp2->PortGUID, indent+8);
 			XmlPrintDec("PortNum", portp2->PortNum, indent+8);
+			XmlPrintPortName(portp2, indent+4);
 			XmlPrintNodeType(portp2->nodep->NodeInfo.NodeType,
 						indent+8);
 			XmlPrintNodeDesc((char*)portp2->nodep->NodeDesc.NodeString, indent+8);
@@ -9268,7 +10608,7 @@ void compute_statistics(struct statistics_s *stat, uint32 n)
 		stat->stddev = sqrt(n * stat->total2
 						- ((uint64)(stat->total)*(uint64)(stat->total)))/n;
 	} else {
-		stat->min = 0;	// make output a litle cleaner
+		stat->min = 0;	// make output a little cleaner
 	}
 }
 
@@ -9982,6 +11322,7 @@ void ValidateRouteCallback(PortData *portp1, PortData *portp2, STL_LID dlid, boo
 			if (portp1->PortGUID)
 				XmlPrintHex64("PortGUID", portp1->PortGUID, indent+8);
 			XmlPrintDec("PortNum", portp1->PortNum, indent+8);
+			XmlPrintPortName(portp1, indent+4);
 			XmlPrintNodeType(portp1->nodep->NodeInfo.NodeType,
 						indent+8);
 			XmlPrintNodeDesc((char*)portp1->nodep->NodeDesc.NodeString, indent+8);
@@ -9995,6 +11336,7 @@ void ValidateRouteCallback(PortData *portp1, PortData *portp2, STL_LID dlid, boo
 			if (portp2->PortGUID)
 				XmlPrintHex64("PortGUID", portp2->PortGUID, indent+8);
 			XmlPrintDec("PortNum", portp2->PortNum, indent+8);
+			XmlPrintPortName(portp2, indent+4);
 			XmlPrintNodeType(portp2->nodep->NodeInfo.NodeType,
 						indent+8);
 			XmlPrintNodeDesc((char*)portp2->nodep->NodeDesc.NodeString, indent+8);
@@ -10187,6 +11529,7 @@ void ValidateRouteCallback2(PortData *portp, uint8 vl, void *context)
 		if (portp->PortGUID)
 			XmlPrintHex64("PortGUID", portp->PortGUID, indent+8);
 		XmlPrintDec("PortNum", portp->PortNum, indent+8);
+		XmlPrintPortName(portp, indent+4);
 		XmlPrintNodeType(portp->nodep->NodeInfo.NodeType,
 						indent+8);
 		if (g_use_scsc) XmlPrintDec("VL", vl, indent+8);
@@ -11059,6 +12402,7 @@ void ShowAllBCTReports(Point *focus, Format_t format, int indent, int detail)
 				if (port->PortGUID)
 					XmlPrintHex64("PortGUID", port->PortGUID, indent+4);
 				XmlPrintDec("PortNum", port->PortNum, indent+4);
+				XmlPrintPortName(port, indent+4);
 				XmlPrintNodeType(port->nodep->NodeInfo.NodeType,
 								indent+4);
 				XmlPrintNodeDesc((char*)port->nodep->NodeDesc.NodeString, indent+4);
@@ -11505,6 +12849,7 @@ void ShowVFMemberReport(Point *focus, Format_t format, int indent, int detail)
 			XmlPrintHex64("NodeGUID",
 						  port->nodep->NodeInfo.NodeGUID, indent);
 			XmlPrintDec("PortNum", port->PortNum, indent);
+			XmlPrintPortName(port, indent+4);
 			XmlPrintNodeType(port->nodep->NodeInfo.NodeType, indent);
 			XmlPrintNodeDesc((char*)port->nodep->NodeDesc.NodeString, indent);
 			if (port->nodep->NodeInfo.NodeType == STL_NODE_SW && port->PortNum) {
@@ -12134,6 +13479,7 @@ struct option options[] = {
 		{ "smadirect", no_argument, NULL, 'm' },
 		{ "pmadirect", no_argument, NULL, 'M' },
 		{ "routes", no_argument, NULL, 'r' },
+		{ "hftforce", no_argument, NULL, 'R' },
 		{ "limit", no_argument, NULL, 'L' },
 		{ "config", required_argument, NULL, 'c' },
 		{ "focus", required_argument, NULL, 'F' },
@@ -12156,7 +13502,7 @@ struct option options[] = {
 
 void Usage_full(void)
 {
-	fprintf(stderr, "Usage: opareport [-v][-q] [-h hfi] [-p port] [-o report] [-d detail]\n"
+	fprintf(stderr, "Usage: opareport [-v][-q] [-h hfi] [-p port] [--timeout timeout] [-o report] [-d level]\n"
 	                "                    [-P|-H] [-N] [-x] [-X snapshot_input] [-T topology_input]\n"
 	                "                    [-s] [-r] [-V] [-i seconds] [-b date_time] [-e date_time]\n"
 	                "                    [-C] [-a] [-m] [-M] [-A] [-c file] [-L] [-F point]\n"
@@ -12170,7 +13516,7 @@ void Usage_full(void)
 	fprintf(stderr, "                                system wide port num (default is 0)\n");
 	fprintf(stderr, "    -p/--port port            - port, numbered 1..n, 0=1st active\n");
 	fprintf(stderr, "                                (default is 1st active)\n");
-	fprintf(stderr, "    --timeout                 - timeout(wait time for response) in ms, default is 1000ms\n");
+	fprintf(stderr, "    --timeout                 - timeout (wait time for response) in ms, default is 1000ms\n");
 	fprintf(stderr, "    -o/--output report        - report type for output\n");
 	fprintf(stderr, "    -d/--detail level         - level of detail 0-n for output, default is 2\n");
 	fprintf(stderr, "    -P/--persist              - only include data persistent across reboots\n");
@@ -12243,15 +13589,19 @@ void Usage_full(void)
 	fprintf(stderr, "    -V/--vltables             - get the P-Key tables for all nodes and\n");
 	fprintf(stderr, "                                QOS VL-related tables for all ports\n");
 	fprintf(stderr, "Report Types:\n");
-	fprintf(stderr, "    comps                     - summary of all systems and SMs in fabric\n");
-	fprintf(stderr, "    brcomps                   - brief summary of all systems and SMs in fabric\n");
+	fprintf(stderr, "    comps                     - summary of all systems and SMs in fabric (includes\n"
+	                "                                Annex A18 virtualization data when present)\n");
+	fprintf(stderr, "    brcomps                   - brief summary of all systems and SMs in fabric (includes\n"
+	                "                                Annex A18 VNode/VPort data when present)\n");
 	fprintf(stderr, "    nodes                     - summary of all node types and SMs in fabric\n");
 	fprintf(stderr, "    brnodes                   - brief summary of all node types and SMs in\n");
 	fprintf(stderr, "                                fabric\n");
 	fprintf(stderr, "    ious                      - summary of all IO Units in fabric\n");
 	fprintf(stderr, "    lids                      - summary of all LIDs in fabric\n");
+	fprintf(stderr, "    vlids                     - summary of all Virtualization VPort LIDs in fabric\n");
 	fprintf(stderr, "    linkinfo                  - summary of all links with LIDs in fabric\n");
 	fprintf(stderr, "    links                     - summary of all links\n");
+	fprintf(stderr, "    vlinks                    - summary of all Virtualization VPort/VHCA links\n");
 	fprintf(stderr, "    extlinks                  - summary of links external to systems\n");
 	fprintf(stderr, "    filinks                   - summary of links to FIs\n");
 	fprintf(stderr, "    islinks                   - summary of inter-switch links\n");
@@ -12376,7 +13726,7 @@ void Usage_full(void)
 	fprintf(stderr, "   nodetype:value1:port:value2\n");
         fprintf(stderr, "                              - value1 is node type (SW or FI)\n");
 	fprintf(stderr, "                                value2 is port #\n");
-	fprintf(stderr, "   rate:value                 - value is string for rate (25g, 50g, 75g, 100g)\n");
+	fprintf(stderr, "   rate:value                 - value is string for rate (25g, 50g, 75g, 100g, 150g, 200g, 300g, 400g)\n");
 	fprintf(stderr, "                                omits switch mgmt port 0\n");
 	fprintf(stderr, "   portstate:value            - value is string for state (down, init, armed,\n");
 	fprintf(stderr, "                                active, notactive, initarmed)\n");
@@ -12479,13 +13829,15 @@ void Usage_full(void)
 
 void Usage(void)
 {
-	fprintf(stderr, "Usage: opareport [-v][-q] [-o report] [-d detail] [-x] [-s] [-i seconds] [-C]\n");
+	fprintf(stderr, "Usage: opareport [-v][-q] [--timeout timeout] [-o report] [-d level] [-x] [-s] [-i seconds] [-C]\n");
 	fprintf(stderr, "                 [-b date_time] [-e date_time]\n");
 	fprintf(stderr, "              or\n");
 	fprintf(stderr, "       opareport --help\n");
 	fprintf(stderr, "    --help - produce full help text\n");
 	fprintf(stderr, "    -v/--verbose              - verbose output\n");
 	fprintf(stderr, "    -q/--quiet                - disable progress reports\n");
+	fprintf(stderr, "    --timeout timeout         - timeout (wait time for response) in ms,\n");
+	fprintf(stderr, "                                default is 1000ms\n");
 	fprintf(stderr, "    -o/--output report        - report type for output\n");
 	fprintf(stderr, "    -d/--detail level         - level of detail 0-n for output, default is 2\n");
 	fprintf(stderr, "    -x/--xml                  - output in xml\n");
@@ -12501,8 +13853,10 @@ void Usage(void)
 	fprintf(stderr, "                              - only stats with error thresholds are cleared\n");
 	fprintf(stderr, "                              - clear occurs after generating report\n");
 	fprintf(stderr, "Report Types (abridged):\n");
-	fprintf(stderr, "    comps                     - summary of all systems and SMs in fabric\n");
-	fprintf(stderr, "    brcomps                   - brief summary of all systems and SMs in fabric\n");
+	fprintf(stderr, "    comps                     - summary of all systems and SMs in fabric (includes\n"
+	                "                                Annex A18 virtualization data when present)\n");
+	fprintf(stderr, "    brcomps                   - brief summary of all systems and SMs in fabric (includes\n"
+	                "                                Annex A18 VNode/VPort data when present)\n");
 	fprintf(stderr, "    nodes                     - summary of all node types and SMs in fabric\n");
 	fprintf(stderr, "    brnodes                   - brief summary of all node types and SMs in\n");
 	fprintf(stderr, "                                fabric\n");
@@ -12692,6 +14046,8 @@ report_t checkOutputType(const char* name)
 		return REPORT_LINKINFO;
 	} else if (0 == strcmp(optarg, "links")) {
 		return REPORT_LINKS;
+	} else if (0 == strcmp(optarg, "vlinks")) {
+		return REPORT_VLINKS;
 	} else if (0 == strcmp(optarg, "extlinks")) {
 		return REPORT_EXTLINKS;
 	} else if (0 == strcmp(optarg, "filinks")) {
@@ -12746,6 +14102,8 @@ report_t checkOutputType(const char* name)
 		return REPORT_SNAPSHOT;
 	} else if (0 == strcmp(optarg, "lids")) {
 		return REPORT_LIDS;
+	} else if (0 == strcmp(optarg, "vlids")) {
+		return REPORT_VLIDS;
 	} else if (0 == strcmp(optarg, "linear")) {
 		return REPORT_LINEARFDBS;
 	} else if (0 == strcmp(optarg, "mcast")) {
@@ -12790,7 +14148,7 @@ report_t checkOutputType(const char* name)
 		return REPORT_CABLEHEALTH;
 	} else if (0 == strcmp(optarg, "all")) {
 		/* note we omit brcomp and brnodes since comp and nodes is superset */
-		/* similarly links is a suprset of filinks, islinks, extislinks */
+		/* similarly links is a superset of filinks, islinks, extislinks */
 		/* omit snapshot */
 		return REPORT_COMP|REPORT_NODES|REPORT_IOUS|REPORT_LINKS
 				|REPORT_EXTLINKS|REPORT_SLOWCONNLINKS|REPORT_ERRORS;
@@ -12833,6 +14191,7 @@ int main(int argc, char ** argv)
 	
 	// process command line arguments
 	while (-1 != (c = getopt_long(argc,argv, "vVAqh:p:o:d:PHNsri:CamK:MLc:S:D:F:xX:T:"
+						"Rz:"
 						"Qb:e:", options, &index)))
     {
         switch (c)
@@ -12948,6 +14307,19 @@ int main(int argc, char ** argv)
             case 'r':	// get routing FDBs
                 routes = 1;
                 break;
+			case 'R':   // get HierarchicalData (hidden)
+				routes = 1;
+				sweepFlags |= FF_HFTDIRECT;
+				sweepFlags |= FF_SMADIRECT;
+				break;
+            case 'z':	// RC 
+				if (FSUCCESS != StringToUint32(&temp, optarg, NULL, 0, TRUE)) {
+					fprintf(stderr, "opareport: Invalid RC: %s\n", optarg);
+					Usage();
+					// NOTREACHED
+				}
+				g_rc = (int)temp;
+				break;
 			case 'L':	// limit to specific ports
 				g_limitstats = 1;
 				break;
@@ -13169,7 +14541,7 @@ int main(int argc, char ** argv)
 		stats = 0;
 	}
 	if (g_snapshot_in_file && (fl_vlqos || bfrctrl)) {
-		if (! (report & (REPORT_BUFCTRLTABLES|REPORT_VFINFO|REPORT_VFMEMBER))) {
+		if (! (report & (REPORT_BUFCTRLTABLES|REPORT_VFINFO|REPORT_VFMEMBER|REPORT_COMP|REPORT_NODES))) {
 			// -V must have been explicitly specified
 			fprintf(stderr, "opareport: -V ignored for -X\n");
 		}
@@ -13193,6 +14565,8 @@ int main(int argc, char ** argv)
 	}
 
 	if ((report & REPORT_VFINFO) && detail > 2)
+		fl_vlqos = 1;
+	if ((report & (REPORT_COMP | REPORT_NODES)) && detail > 1)
 		fl_vlqos = 1;
 	// check for unignored arguments which imply need to get stats
 	if (! g_snapshot_in_file && focus_arg && NULL != ComparePrefix(focus_arg, "linkqual")) 
@@ -13465,6 +14839,8 @@ int main(int argc, char ** argv)
 		ShowLinksReport(&focus, REPORT_ISLINKS, format, 0, detail);
 	if (report & REPORT_EXTISLINKS)
 		ShowLinksReport(&focus, REPORT_EXTISLINKS, format, 0, detail);
+	if (report & REPORT_VLINKS)
+		ShowVLinksReport(&focus, format, 0, detail);
 	if (report & REPORT_SLOWLINKS)
 		ShowSlowLinkReport(LINK_EXPECTED_REPORT, FALSE, &focus, format, 0, detail);
 	if (report & REPORT_SLOWCONFIGLINKS)
@@ -13508,7 +14884,7 @@ int main(int argc, char ** argv)
 
 		if (route_src) {
 			char *p;
-			if (FSUCCESS != (fstatus = ParsePoint(&g_Fabric, route_src, &point1, FIND_FLAG_FABRIC, &p)) || *p != '\0') {
+			if (FSUCCESS != (fstatus = ParseRoutePointVPort(&g_Fabric, route_src, &point1, FIND_FLAG_FABRIC, &p, &g_route_src_vport)) || *p != '\0') {
 				PointDestroy(&point1);
 				PointDestroy(&point2);
 				if (FINVALID_PARAMETER == fstatus || (FSUCCESS == fstatus && *p != '\0')) {
@@ -13551,7 +14927,7 @@ int main(int argc, char ** argv)
 		}
 		if ((!skip) && route_dest) {
 			char *p;
-			if (FSUCCESS != (fstatus = ParsePoint(&g_Fabric, route_dest, &point2, FIND_FLAG_FABRIC, &p)) || *p != '\0') {
+			if (FSUCCESS != (fstatus = ParseRoutePointVPort(&g_Fabric, route_dest, &point2, FIND_FLAG_FABRIC, &p, &g_route_dst_vport)) || *p != '\0') {
 				PointDestroy(&point1);
 				PointDestroy(&point2);
 				if (FINVALID_PARAMETER == fstatus || (FSUCCESS == fstatus && *p != '\0')) {
@@ -13578,6 +14954,8 @@ int main(int argc, char ** argv)
 			ShowRoutesReport(g_portGuid, &point1, &point2, format, 0, detail);
 		}
 		done_route:
+		g_route_src_vport = NULL;
+		g_route_dst_vport = NULL;
 		PointDestroy(&point1);
 		PointDestroy(&point2);
 	}
@@ -13595,6 +14973,10 @@ int main(int argc, char ** argv)
 
 	if (report & REPORT_LIDS)
 		ShowAllLIDReport(&focus, format, 0, detail);
+
+	if (report & REPORT_VLIDS) {
+		ShowVLIDsReport(&focus, format, 0, detail);
+	}
 
 	if (report & REPORT_LINEARFDBS)
 		ShowLinearFDBReport(&focus, format, 0, detail);

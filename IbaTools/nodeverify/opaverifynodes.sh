@@ -2,6 +2,7 @@
 # BEGIN_ICS_COPYRIGHT8 ****************************************
 # 
 # Copyright (c) 2015-2017, Intel Corporation
+# Copyright (c) 2021-2026, Cornelis Networks
 # 
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
@@ -11,7 +12,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 # 
@@ -52,7 +53,7 @@ del=';' # TBD what will work best for import
 Usage_full()
 {
 	echo "Usage: opaverifyhosts [-kc] [-f hostfile] [-u upload_file] [-d upload_dir]" >&2
-	echo "                         [-h 'hosts'] [-T timelimit] [test ...]" >&2
+	echo "                         [-h 'hosts'] [-T timelimit] [-F filename] [test ...]" >&2
 	echo "              or" >&2
 	echo "       opaverifyhosts --help" >&2
 	echo "   --help - produce full help text" >&2
@@ -213,9 +214,9 @@ fi
 timestamp=$(date +"%Y/%m/%d %T")
 echo "Running $FF_HOSTVERIFY_DIR/hostverify.sh -d $FF_HOSTVERIFY_DIR $* ..."
 resultlineno=$(cat $FF_RESULT_DIR/verifyhosts.res|wc -l)	# for punchlist
-opacmdall -p -T $timelimit "bash $FF_HOSTVERIFY_DIR/hostverify.sh -d $FF_HOSTVERIFY_DIR $*" 2>&1|tee -a $FF_RESULT_DIR/verifyhosts.res|egrep 'FAIL'
+opacmdall -p -T $timelimit "bash $FF_HOSTVERIFY_DIR/hostverify.sh -d $FF_HOSTVERIFY_DIR $*" 2>&1|tee -a $FF_RESULT_DIR/verifyhosts.res|grep -E 'FAIL'
 # update punchlist using new failures
-tail -n +$resultlineno $FF_RESULT_DIR/verifyhosts.res| egrep 'FAIL'|append_punchlist
+tail -n +$resultlineno $FF_RESULT_DIR/verifyhosts.res| grep -E 'FAIL'|append_punchlist
 date >> $FF_RESULT_DIR/verifyhosts.res
 
 job_cleanup

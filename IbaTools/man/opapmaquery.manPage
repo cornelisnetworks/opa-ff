@@ -1,398 +1,652 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opapmaquery 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opapmaquery
-
-
+'\" t
+.\"     Title: opapmaquery
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAPMAQUERY" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opapmaquery \- Performs individual PMA queries against a specific LID\&. It is very useful in displaying port runtime information\&.
+.SH "SYNTAX"
+.HP \w'\fBopapmaquery\fR\ 'u
+\fBopapmaquery\fR [\-v] [\-s\ \fIsl\fR] [\-l\ \fIlid\fR] [\-h\ \fIhfi\fR] [\-p\ \fIport\fR] [\-o\ \fIotype\fR\ [\-m\ \fIport\fR]\ [\-n\ \fImask\fR]\ [\-e\ \fImask\fR]\ [\-w\ \fImask\fR]]
+.SH "OPTIONS"
 .PP
-
-\fB(All)\fR
-Performs individual PMA queries against a specific LID. It is very useful in displaying port runtime information.
-.SH Syntax
-opapmaquery [-v] [-s  \fIsl\fR] [-l  \fIlid\fR] [-h  \fIhfi\fR] [-p  \fIport\fR] [-o  \fIotype\fR]
-.br
-[-m  \fIport\fR]
-[-n  \fImask\fR] [-e  \fImask\fR] [-w  \fImask\fR]
-
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--v
-
-Specifies the verbose output. Can be specified more than once for additional openib debugging and libibumad debugging.
-
-.TP 10
--s \fIsl\fR
-
-Specifies different service level. Default is SM SL.
-
-.TP 10
--l \fIlid\fR
-
-Specifies the destination LID. Default is local port.
-
-.TP 10
--h/--hfi \fIhfi\fR
-
-Specifies the HFI, numbered 1..n. Using 0 specifies that the -p \fIport\fR port is a system-wide port number. Default is 0.
-
-.TP 10
--p/--port \fIport\fR
-
-Specifies the port, numbered 1..n. Using 0 specifies the first active port. Default is 0.
-
-.TP 10
--o \fIotype\fR
-
-Specifies the output type. Default is getportstatus. Refer to
-\fIotype options vary by report\fR
-for supported options.
-
-.IP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-v
+.RS 4
+Specifies the verbose output\&. Can be specified more than once for additional openib debugging and libibumad debugging\&.
+.RE
+.PP
+\-s \fIsl\fR
+.RS 4
+Specifies different service level\&. Default is
+SM
+SL\&.
+.RE
+.PP
+\-l \fIlid\fR
+.RS 4
+Specifies the destination LID\&. Default is local port\&.
+.RE
+.PP
+\-h/\-\-hfi \fIhfi\fR
+.RS 4
+Specifies the
+SuperNIC, numbered 1\&.\&.n\&. Using 0 specifies that the
+\-p \fIport\fR
+port is a system\-wide port number\&. Default is 0\&.
+.RE
+.PP
+\-p/\-\-port \fIport\fR
+.RS 4
+Specifies the port, numbered 1\&.\&.n\&. Using 0 specifies the first active port\&. Default is 0\&.
+.RE
+.PP
+\-o \fIotype\fR
+.RS 4
+Specifies the output type\&. Default is
+getportstatus\&. Refer to
+otype Options Vary By Report
+for supported options\&.
+.sp
 Valid output types are:
-.RS
-.TP 10
-
-.sp
+.PP
 classportinfo
-Specifies the class of port info.
-
+.RS 4
+Specifies the class of port info\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 getportstatus
-Specifies the list of port counters. Supported options:
-
-.IP
-
-.br
-[-m port] [-w vl mask]
-
-.br
-
-.RE
-
-.RS
-.TP 10
-
+.RS 4
+Specifies the list of port counters\&. Supported options:
 .sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-m port] [\-w vl mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
 clearportstatus
-Clears the port counters. Supported options:
-
-.IP
-
-.br
-[-n port mask] [-e counter mask] [-w vl mask]
-
-.br
-
-.RE
-
-.RS
-.TP 10
-
+.RS 4
+Clears the port counters\&. Supported options:
 .sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-n port mask] [\-e counter mask] [\-w vl mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
 getdatacounters
-Specifies the list of data counters. Supported options:
-
-.IP
-
-.br
-[-n port mask] [-w vl mask]
-
-.br
-
-.RE
-
-.RS
-.TP 10
-
+.RS 4
+Specifies the list of data counters\&. Supported options:
 .sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-n port mask] [\-w vl mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
 geterrorcounters
-Specifies the list of error counters. Supported options:
-
-.IP
-
-.br
-[-n port mask] [-w vl mask]
-
-.br
-
-.RE
-
-.RS
-.TP 10
-
+.RS 4
+Specifies the list of error counters\&. Supported options:
 .sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-n port mask] [\-w vl mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
 geterrorinfo
-Specifies the list of error info. Supported options:
-
-.IP
-
-.br
-[-n port mask]
-
-.br
-
-.RE
-
-.RS
-.TP 10
-
+.RS 4
+Specifies the list of error info\&. Supported options:
 .sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-n port mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
 clearerrorinfo
-Clears the error info. Supported options:
-
-.IP
-
-.br
-[-n port mask] [-e counter mask]
-
-.br
-
+.RS 4
+Clears the error info\&. Supported options:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-n port mask] [\-e counter mask]
+.fi
+.if n \{\
 .RE
-
-
-.SH -h and -p options permit a variety of selections:
-
-.TP 10
--h 0
-
-First active port in system (Default).
-
-.TP 10
--h 0 -p 0
-
-First active port in system.
-
-.TP 10
--h \fIx\fR
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h \fIx\fR \fI\fR-p 0
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h 0 -p \fIy\fR
-
-Port \fIy\fR within system (no matter which ports are active).
-
-.TP 10
--h \fIx\fR \fI\fR-p \fIy\fR
-
-HFI \fIx\fR, port \fIy\fR.
-
-
-.SH  \fIotype\fR options vary by report
-
-.TP 10
--m \fIport\fR
-
-Specifies the port in destination device to query/clear. Required when using -l option for all but -o classportinfo.
-
-.TP 10
--n \fImask\fR
-
-Specifies the port mask, in hexadecimal. Bits represent ports 63-0. For example: 0x2 for port 1, 0x6 for ports 1, 2.
-
-.TP 10
--e \fImask\fR
-
-Specifies the counter/error select mask, in hexadecimal. The following lists "Mask - Bit - Location for Counters". Where applicable, location "for Error Info" is presented. Default is all bits set (0xffffffe0).
-
-.RS
-
-.IP \(bu
-0x80000000 - 31 - Transmit Data (XmitData)
+.\}
+.RE
+.PP
+getvportcounters
+.RS 4
+Specifies the list of IBTA Annex A18 VPort counters (VPortCounters, attribute ID 0x40, attribute modifier 0)\&. The destination
+LID
+selects the VPort: use
+\-l
+with the VPort\*(Aqs own
+LID
+to read that VPort, or omit it (or use the physical port
+LID)
+to read VPort0\&. Counters the device does not implement are reported as zero\&. Supported options:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-l lid]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.PP
+clearvportcounters
+.RS 4
+Clears VPort counters with a VPortCounters Set and prints the resulting values\&. The
+\-e
+mask selects the counters, bit 0 = Xmit Data, 1 = Rcv Data, 2 = Xmit Pkts, 3 = Rcv Pkts, 4 = Unicast Xmit Pkts, 5 = Unicast Rcv Pkts, 6 = Multicast Xmit Pkts, 7 = Multicast Rcv Pkts, 8 = Relay Errors (default 0x1ff, bits 9\-15 are reserved)\&. Supported options:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+[\-l lid] [\-e counter mask]
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.RE
+.SS "\-h and \-p options permit a variety of selections:"
+.PP
+\fB\-h 0\fR
+.RS 4
+First active port in the system (Default)\&.
+.RE
+.PP
+\fB\-h 0 \-p 0\fR
+.RS 4
+First active port in the system\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p 0\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h 0 \-p \fR\fB\fIy\fR\fR
+.RS 4
+Port
+\fIy\fR
+within the system (no matter which ports are active)\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p \fR\fB\fIy\fR\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.SH "OTYPE OPTIONS VARY BY REPORT"
+.PP
+\-m \fIport\fR
+.RS 4
+Specifies the port in destination device to query/clear\&. Required when using
+\-l
+option for all but
+\-o classportinfo\&.
+.RE
+.PP
+\-n \fImask\fR
+.RS 4
+Specifies the port mask, in hexadecimal\&. Bits represent ports 63\-0\&. For example:
+0x2
+for port 1,
+0x6
+for ports 1, 2\&.
+.RE
+.PP
+\-e \fImask\fR
+.RS 4
+Specifies the counter/error select mask, in hexadecimal\&. The following lists "Mask \- Bit \- Location for Counters"\&. Where applicable, location "For Error Info" is presented\&. Default is all bits set (0xffffffe0)\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x80000000 \- 31 \- Transmit Data (XmitData)
+.sp
 For Error Info: Receive Error Info
-
-.IP \(bu
-0x40000000 - 30 - Receive Data (RcvData)
-For Error Info: Excessive Buffer Overrun
-
-.IP \(bu
-0x20000000 - 29 - Transmit Packets (XmitPkts)
-For Error Info: Transmit Const Error Info
-
-.IP \(bu
-0x10000000 - 28 - Receive Packets (RcvPkts)
-For Error Info: Receive Const Error Info
-
-.IP \(bu
-0x08000000 - 27 - Multicast Transmit Packets (MulticastXmitPkts)
-For Error Info: Receive Switch Relay Error Info
-
-.IP \(bu
-0x04000000 - 26 - Multicast Receive Packets (MulticastRcvPkts)
-For Error Info: Uncorrectable Error Info
-
-.IP \(bu
-0x02000000 - 25 - Transmit Wait (XmitWait)
-For Error Info: FM Configuration Error Info
-
-.IP \(bu
-0x01000000 - 24 - Congestion Discards (CongDiscards)
-
-.IP \(bu
-0x00800000 - 23 - Receive FECN (RcvFECN)
-
-.IP \(bu
-0x00400000 - 22 - Receive BECN (RcvBECN)
-
-.IP \(bu
-0x00200000 - 21 - Transmit Time Congestion (XmitTimeCong)
-
-.IP \(bu
-0x00100000 - 20 - Transmit Time Wasted BW (XmitWastedBW)
-
-.IP \(bu
-0x00080000 - 19 - Transmit Time Wait Data (XmitWaitData)
-
-.IP \(bu
-0x00040000 - 18 - Receive Bubble (RcvBubble)
-
-.IP \(bu
-0x00020000 - 17 - Mark FECN (MarkFECN)
-
-.IP \(bu
-0x00010000 - 16 - Receive Constraint Errors (RcvConstraintErrors)
-
-.IP \(bu
-0x00008000 - 15 - Receive Switch Relay (RcvSwitchRelayErrors)
-
-.IP \(bu
-0x00004000 - 14 - Transmit Discards (XmitDiscards)
-
-.IP \(bu
-0x00002000 - 13 - Transmit Constraint Errors (XmitConstraintErrors)
-
-.IP \(bu
-0x00001000 - 12 - Receive Remote Physical Errors (RcvRemotePhysicalErrors)
-
-.IP \(bu
-0x00000800 - 11 - Local Link Integrity (LocalLinkIntegrityErrors)
-
-.IP \(bu
-0x00000400 - 10 - Receive Errors (RcvErrors)
-
-.IP \(bu
-0x00000200 - 9 - Excessive Buffer Overrun (ExcessiveBufferOverruns)
-
-.IP \(bu
-0x00000100 - 8 - FM Configuration Errors (FMConfigErrors)
-
-.IP \(bu
-0x00000080 - 7 - Link Error Recovery (LinkErrorRecovery)
-
-.IP \(bu
-0x00000040 - 6 - Link Error Downed (LinkDowned)
-
-.IP \(bu
-0x00000020 - 5 - Uncorrectable Errors (UncorrectableErrors)
-
-
 .RE
-
-.TP 10
--w \fImask\fR
-
-Specifies the Virtual Lane Select Mask, in hexadecimal. Bits represent VL number 31-0. For example, 0x1 for VL 0, 0x3 for VL 0,1. Default is none.
-
-.SH Examples
-opapmaquery -o classportinfo
-.br
-
-
-.br
-
-opapmaquery -o getportstatus
-.br
-
-# get data and error counts, local port
-.br
-
-
-.br
-
-opapmaquery -o getdatacounters -n 0x2
-.br
-
-# get data counts, local port 1
-.br
-
-
-.br
-
-opapmaquery -o geterrorcounters -n 0x2
-.br
-
-# get error counts, local port 1
-.br
-
-
-.br
-
-opapmaquery -o clearportstatus -n 0x2
-.br
-
-# clear all counters local port 1
-.br
-
-
-.br
-
-opapmaquery -o geterrorinfo -n 0x2
-.br
-
-# get error info for local port 1
-.br
-
-
-.br
-
-opapmaquery -o clearerrorinfo -n 0x2
-.br
-
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x40000000 \- 30 \- Receive Data (RcvData)
+.sp
+For Error Info: Excessive Buffer Overrun
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x20000000 \- 29 \- Transmit Packets (XmitPkts)
+.sp
+For Error Info: Transmit Const Error Info
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x10000000 \- 28 \- Receive Packets (RcvPkts)
+.sp
+For Error Info: Receive Const Error Info
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x08000000 \- 27 \- Multicast Transmit Packets (MulticastXmitPkts)
+.sp
+For Error Info: Receive Switch Relay Error Info
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x04000000 \- 26 \- Multicast Receive Packets (MulticastRcvPkts)
+.sp
+For Error Info: Uncorrectable Error Info
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x02000000 \- 25 \- Transmit Wait (XmitWait)
+.sp
+For Error Info: FM Configuration Error Info
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x01000000 \- 24 \- Congestion Discards (CongDiscards)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00800000 \- 23 \- Receive
+FECN
+(RcvFECN)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00400000 \- 22 \- Receive
+BECN
+(RcvBECN)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00200000 \- 21 \- Transmit Time Congestion (XmitTimeCong)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00100000 \- 20 \- Transmit Time Wasted BW (XmitWastedBW)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00080000 \- 19 \- Transmit Time Wait Data (XmitWaitData)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00040000 \- 18 \- Receive Bubble (RcvBubble)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00020000 \- 17 \- Mark FECN (MarkFECN)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00010000 \- 16 \- Receive Constraint Errors (RcvConstraintErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00008000 \- 15 \- Receive Switch Relay (RcvSwitchRelayErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00004000 \- 14 \- Transmit Discards (XmitDiscards)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00002000 \- 13 \- Transmit Constraint Errors (XmitConstraintErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00001000 \- 12 \- Receive Remote Physical Errors (RcvRemotePhysicalErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000800 \- 11 \- Local Link Integrity (LocalLinkIntegrityErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000400 \- 10 \- Receive Errors (RcvErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000200 \- 9 \- Excessive Buffer Overrun (ExcessiveBufferOverruns)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000100 \- 8 \-
+FM
+Configuration Errors (FMConfigErrors)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000080 \- 7 \- Link Error Recovery (LinkErrorRecovery)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000040 \- 6 \- Link Error Downed (LinkDowned)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00000020 \- 5 \- Uncorrectable Errors (UncorrectableErrors)
+.RE
+.RE
+.PP
+\-w \fImask\fR
+.RS 4
+Specifies the Virtual Lane Select Mask, in hexadecimal\&. Bits represent
+VL
+number 31\-0\&. For example,
+0x1
+for VL 0,
+0x3
+for VL 0,1\&. Default is none\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opapmaquery \-o classportinfo 
+opapmaquery \-o getportstatus
+# get data and error counts, local port 
+opapmaquery \-o getdatacounters \-n 0x2
+# get data counts, local port 1 
+opapmaquery \-o geterrorcounters \-n 0x2
+# get error counts, local port 1 
+opapmaquery \-o clearportstatus \-n 0x2
+# clear all counters local port 1 
+opapmaquery \-o geterrorinfo \-n 0x2
+# get error info for local port 1 
+opapmaquery \-o clearerrorinfo \-n 0x2
 # clear all error info, local port 1
-
+.fi
+.if n \{\
+.RE
+.\}
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opapmaquery \-o getdatacounters \-l 6 \-n 0x7e \-w 0x1
+# For device at LID 6, get data counters on ports 1\-6, inclusive of 
+  VL 0 data 
+opapmaquery \-o clearportstatus \-l 6 \-n 0x2 \-e 0x1ffff
+# For device at LID 6, on port 1, clear only error counters 
+opapmaquery \-o clearerrorinfo \-l 6 \-n 0x2 \-e 0x04000000
+# For device at LID 6, on ports 1, clear uncorrectable error info
+opapmaquery \-o getvportcounters \-l 0x20b
+# Get the Annex A18 counters of the VPort whose LID is 0x20b
+opapmaquery \-o clearvportcounters \-l 0x20b \-e 0xf
+# Clear only data and packet counters of that VPort
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
 .br
-opapmaquery -o getdatacounters -l 6 -n 0x7e -w 0x1
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-# for device at LID 6, get data counters on ports 1-6, inclusive of VL 0 data
-.br
-
-
-.br
-
-opapmaquery -o clearportstatus -l 6 -n 0x2 -e 0x1ffff
-.br
-
-# for device at LID 6, on port 1, clear only error counters
-.br
-
-
-.br
-
-opapmaquery -o clearerrorinfo -l 6 -n 0x2 -e 0x04000000
-.br
-
-# for device at LID 6, on ports 1, clear uncorrectable error info

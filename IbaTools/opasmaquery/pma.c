@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -36,7 +37,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define MSG_PMA_SEND_RECV_FAILURE	"failed PMA Send or Receive"
 
-static FSTATUS perform_stl_pma_query(uint8 method, uint16 attrid, uint32 attrmod, argrec *args, STL_PERF_MAD *mad, size_t send_size)
+/*
+ * retries: number of times the request is re-sent when no response arrives.
+ * Each attempt waits RESP_WAIT_TIME ms, and the receive wait is
+ * RESP_WAIT_TIME * (retries + 2). Existing queries use 0 (single attempt).
+ *
+ * rspSlid, when non-NULL, receives the source LID of the response and the
+ * LID the request was sent to is returned in *reqDlid.  The receive path does
+ * not compare the response SLID with the request DLID (the kernel matches the
+ * response by transaction ID), so the caller can compare them itself.
+ */
+static FSTATUS perform_stl_pma_query_ex(uint8 method, uint16 attrid, uint32 attrmod, argrec *args, STL_PERF_MAD *mad, size_t send_size, int retries,
+	STL_LID *reqDlid, STL_LID *rspSlid)
 {
 	FSTATUS status;
 	STL_LID dlid;
@@ -96,11 +108,18 @@ static FSTATUS perform_stl_pma_query(uint8 method, uint16 attrid, uint32 attrmod
 		};
         size_t recv_size = sizeof(*mad);
 		status = omgt_send_recv_mad_no_alloc(args->omgt_port, (uint8_t *)mad, send_size+sizeof(MAD_COMMON), &addr,
-											(uint8_t *)mad, &recv_size, RESP_WAIT_TIME, 0);
+											(uint8_t *)mad, &recv_size, RESP_WAIT_TIME, retries);
+		/* On a successful receive addr.lid holds the response's source LID. */
+		if (reqDlid)
+			*reqDlid = dlid;
+		if (rspSlid)
+			*rspSlid = (status == FSUCCESS) ? addr.lid : 0;
 	}
 	BSWAP_MAD_HEADER((MAD*)mad);
 	if (status == FSUCCESS && g_verbose) {
-		PrintFunc(&g_dest, "Received MAD:\n");
+		PrintFunc(&g_dest, "Received MAD%s", rspSlid ? "" : ":\n");
+		if (rspSlid)
+			PrintFunc(&g_dest, " from LID 0x%08x:\n", *rspSlid);
 		PrintMadHeader(&g_dest, 2, &mad->common);
 		PrintSeparator(&g_dest);
 	}
@@ -111,7 +130,12 @@ static FSTATUS perform_stl_pma_query(uint8 method, uint16 attrid, uint32 attrmod
 		return FERROR;
 	}
 	return status;
-} //perform_stl_pma_query
+} //perform_stl_pma_query_ex
+
+static FSTATUS perform_stl_pma_query(uint8 method, uint16 attrid, uint32 attrmod, argrec *args, STL_PERF_MAD *mad, size_t send_size)
+{
+	return perform_stl_pma_query_ex(method, attrid, attrmod, args, mad, send_size, 0, NULL, NULL);
+}
 
 static int getNumPortsFromSelMask(uint64 portSelectMask[])
 {
@@ -381,6 +405,181 @@ static boolean stl_pma_clear_ErrorInfo(argrec *args, uint8_t *pm, size_t pm_len,
 	}
 }
 
+static boolean stl_pma_get_All_Counters(argrec *args, uint8_t *pm, size_t pm_len, boolean print)
+{
+	STL_PERF_MAD *mad = (STL_PERF_MAD*)pm;
+	FSTATUS status = FSUCCESS;
+	STL2_ALL_COUNTERS_RSP *pStl2AllCountersRsp;
+
+	STL2_ALL_COUNTERS_REQ *pStl2AllCountersReq = (STL2_ALL_COUNTERS_REQ *)&(mad->PerfData);
+	MemoryClear(mad, sizeof(*mad));
+
+	pStl2AllCountersReq->PortNumber = pma_get_portNum(args);
+	pStl2AllCountersReq->VLSelectMask = g_vlSelectMask;
+	memset(pStl2AllCountersReq->Reserved, 0, sizeof(pStl2AllCountersReq->Reserved));
+	BSWAP_STL2_ALL_COUNTERS_REQ(pStl2AllCountersReq);
+
+	if ( FSUCCESS != (status = perform_stl_pma_query (MMTHD_GET, STL_PM_ATTRIB_ID_ALL_COUNTERS, 0x01000000, args, mad, sizeof(STL2_ALL_COUNTERS_REQ)))) {
+		fprintf(stderr, "%s: %s: %s\n", __func__, MSG_PMA_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	} else {
+		pStl2AllCountersRsp = (STL2_ALL_COUNTERS_RSP *)pStl2AllCountersReq;
+		BSWAP_STL2_ALL_COUNTERS_RSP(pStl2AllCountersRsp);
+		if (print)
+			PrintStl2AllCountersRsp(&g_dest, 0 /* indent */, pStl2AllCountersRsp);
+		return TRUE;
+	}
+}
+
+static boolean stl_pma_get_FrequentCounters(argrec *args, uint8_t *pm, size_t pm_len, boolean print)
+{
+	STL_PERF_MAD *mad = (STL_PERF_MAD*)pm;
+	uint32		 attrmod;
+	FSTATUS status = FSUCCESS;
+
+	STL2_FREQUENT_COUNTERS_REQ *pStl2FrequentCountersReq = (STL2_FREQUENT_COUNTERS_REQ *)&(mad->PerfData);
+	STL2_FREQUENT_COUNTERS_RSP *pStl2FrequentCountersRsp;
+	MemoryClear(mad, sizeof(*mad));
+
+	getStlPortSelectMask(pStl2FrequentCountersReq->PortSelectMask, args);
+	attrmod = getNumPortsFromSelMask(pStl2FrequentCountersReq->PortSelectMask) << 24;
+	pStl2FrequentCountersReq->VLSelectMask = g_vlSelectMask;
+	BSWAP_STL2_FREQUENT_COUNTERS_REQ(pStl2FrequentCountersReq);
+
+	if ( FSUCCESS != (status = perform_stl_pma_query (MMTHD_GET, STL_PM_ATTRIB_ID_FREQUENT_COUNTERS, attrmod, args, mad, sizeof(STL2_FREQUENT_COUNTERS_REQ)))) {
+		fprintf(stderr, "%s: %s: %s\n", __func__, MSG_PMA_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	} else {
+		pStl2FrequentCountersRsp = (STL2_FREQUENT_COUNTERS_RSP *)pStl2FrequentCountersReq;
+		BSWAP_STL2_FREQUENT_COUNTERS_RSP(pStl2FrequentCountersRsp);
+		if (print) {
+			PrintStl2FrequentCountersRsp(&g_dest, 0 /* indent */, pStl2FrequentCountersRsp);
+		}
+		return TRUE;
+	}
+}
+
+static boolean stl_pma_get_InfrequentCounters(argrec *args, uint8_t *pm, size_t pm_len, boolean print)
+{
+	STL_PERF_MAD *mad = (STL_PERF_MAD*)pm;
+	uint32		 attrmod;
+	FSTATUS status = FSUCCESS;
+
+	STL2_INFREQUENT_COUNTERS_REQ *pStl2InfrequentCountersReq = (STL2_INFREQUENT_COUNTERS_REQ *)&(mad->PerfData);
+	STL2_INFREQUENT_COUNTERS_RSP *pStl2InfrequentCountersRsp;
+	MemoryClear(mad, sizeof(*mad));
+
+	getStlPortSelectMask(pStl2InfrequentCountersReq->PortSelectMask, args);
+	attrmod = getNumPortsFromSelMask(pStl2InfrequentCountersReq->PortSelectMask) << 24;
+	pStl2InfrequentCountersReq->VLSelectMask = g_vlSelectMask;
+	BSWAP_STL2_INFREQUENT_COUNTERS_REQ(pStl2InfrequentCountersReq);
+
+	if ( FSUCCESS != (status = perform_stl_pma_query (MMTHD_GET, STL_PM_ATTRIB_ID_INFREQUENT_COUNTERS, attrmod, args, mad, sizeof(STL2_INFREQUENT_COUNTERS_REQ)))) {
+		fprintf(stderr, "%s: %s: %s\n", __func__, MSG_PMA_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	} else {
+		pStl2InfrequentCountersRsp = (STL2_INFREQUENT_COUNTERS_RSP *)pStl2InfrequentCountersReq;
+		BSWAP_STL2_INFREQUENT_COUNTERS_RSP(pStl2InfrequentCountersRsp);
+		if (print) {
+			PrintStl2InfrequentCountersRsp(&g_dest, 0 /* indent */, pStl2InfrequentCountersRsp);
+		}
+		return TRUE;
+	}
+}
+
+/*
+ * IBTA Annex A18.6 VPortCounters. The attribute ID (0x40) is the same value as
+ * PortStatus, so the request is told apart by AttributeModifier: VPortCounters
+ * always uses 0 (Table 664), PortStatus carries the port count (>= 1) in the
+ * modifier. The destination LID selects the VPort: send to a VPort's own LID
+ * (-l) to read that VPort, or to the physical LID / the local port (no -l) for
+ * VPort0. The request body is a full zeroed STL_VPORT_COUNTERS; CounterSelect
+ * is only meaningful for a Set and is ignored on a Get.
+ */
+#define VPORT_COUNTER_SELECT_ALL	0x01ff	/* bits 0-8; bits 9-15 are reserved */
+
+/*
+ * A single lost request must not fail the query. On this fabric the SM needs
+ * about one retry per two MADs sent to VPorts other than VPort0 (sweep_discovery
+ * "packets=59 retries=29"), so a request to a VPort LID is re-sent up to
+ * VPORT_PMA_RETRIES times; the total wait is about
+ * RESP_WAIT_TIME * (VPORT_PMA_RETRIES + 2) ms.
+ */
+#define VPORT_PMA_RETRIES	3
+
+static boolean stl_pma_vport_counters_query(argrec *args, uint8_t *pm, boolean isSet,
+	uint16_t counterSelect, boolean print)
+{
+	STL_PERF_MAD *mad = (STL_PERF_MAD*)pm;
+	STL_VPORT_COUNTERS *pReq = (STL_VPORT_COUNTERS *)&(mad->PerfData);
+	STL_VPORT_COUNTERS rsp;
+	STL_LID reqDlid = 0;
+	STL_LID rspSlid = 0;
+	FSTATUS status;
+
+	MemoryClear(mad, sizeof(*mad));
+	pReq->CounterSelect = isSet ? counterSelect : 0;
+	BSWAP_STL_VPORT_COUNTERS(pReq);
+
+	status = perform_stl_pma_query_ex(isSet ? MMTHD_SET : MMTHD_GET,
+		STL_PM_ATTRIB_ID_VPORT_COUNTERS, 0, args, mad, sizeof(STL_VPORT_COUNTERS),
+		VPORT_PMA_RETRIES, &reqDlid, &rspSlid);
+	if (FSUCCESS != status) {
+		fprintf(stderr, "%s: %s: %s\n", __func__, MSG_PMA_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		if (FTIMEOUT == status && args->dlid && args->dlid != args->slid) {
+			fprintf(stderr, "%s: no response from LID 0x%x after %d attempts. If this is a VPort LID, the "
+				"request reached no VPort PMA. Use -vv and check the target host's kernel log "
+				"(\"vport: MCTXT ... mgmt_class 0x04 ... attr 0x0048\") to see whether the request "
+				"arrived. A VPort on the same HFI as this host is reached by physical-port "
+				"loopback (IBTA A18.2.1); retry from another node to separate that case.\n",
+				g_cmdname, args->dlid, VPORT_PMA_RETRIES + 1);
+		}
+		return FALSE;
+	}
+
+	/*
+	 * This tool accepts a response from any source LID.  The FM Performance
+	 * Manager does not: it discards a response whose SLID differs from the LID
+	 * it sent the request to ("discarding unexpected response"), so a VPort
+	 * PMA that answers with another LID (for example the physical port LID)
+	 * works here and times out in the PM.  Report it.
+	 */
+	if (reqDlid != STL_LID_PERMISSIVE && rspSlid != reqDlid)
+		fprintf(stderr, "%s: WARNING: response came from LID 0x%x but the request was sent to "
+			"LID 0x%x. The FM PM discards a response whose source LID differs from the "
+			"request destination LID.\n", g_cmdname, rspSlid, reqDlid);
+	else
+		VRBSE_PRINT("response source LID 0x%x matches request destination LID\n", rspSlid);
+
+	/* Copy out of the MAD buffer before byte-swapping and printing. */
+	memcpy(&rsp, &(mad->PerfData), sizeof(rsp));
+	BSWAP_STL_VPORT_COUNTERS(&rsp);
+	if (print)
+		PrintStlVPortCounters(&g_dest, 0 /* indent */, &rsp);
+	return TRUE;
+}
+
+static boolean stl_pma_get_VPortCounters(argrec *args, uint8_t *pm, size_t pm_len, boolean print)
+{
+	return stl_pma_vport_counters_query(args, pm, FALSE, 0, print);
+}
+
+static boolean stl_pma_clear_VPortCounters(argrec *args, uint8_t *pm, size_t pm_len, boolean print)
+{
+	uint16_t select = VPORT_COUNTER_SELECT_ALL;
+
+	if (args->eflag) {
+		/* -e is a 32-bit mask in the shared option parser; only bits 0-8 exist here */
+		if (g_counterSelectMask & ~(uint32)VPORT_COUNTER_SELECT_ALL) {
+			fprintf(stderr, "%s: Error: -e mask 0x%x for -o %s may only use bits 0-8 (0x1ff)\n",
+				g_cmdname, g_counterSelectMask, args->oname);
+			return FALSE;
+		}
+		select = (uint16_t)g_counterSelectMask;
+	}
+	VRBSE_PRINT("VPortCounters CounterSelect=0x%04x\n", select);
+	return stl_pma_vport_counters_query(args, pm, TRUE, select, print);
+}
 
 optypes_t stl_pma_query [] = {
 //name					func							displayAbridged, description, Flags				m,     m2,    f,     b,     i,     t,     c,     n,     l,     e,    w
@@ -391,7 +590,12 @@ optypes_t stl_pma_query [] = {
 { "geterrorcounters",	stl_pma_get_ErrorCounters,		TRUE,	"list of error counters", 				FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,  TRUE, FALSE, TRUE},
 { "geterrorinfo",		stl_pma_get_ErrorInfo,			TRUE,	"list of error info", 					FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,  TRUE, FALSE, FALSE},
 { "clearerrorinfo",		stl_pma_clear_ErrorInfo,		FALSE,	"clears the error info", 				FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,  TRUE, TRUE,  FALSE},
+{ "getvportcounters",	stl_pma_get_VPortCounters,		TRUE,	"list of VPort counters (Annex A18)",	FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE},
+{ "clearvportcounters",	stl_pma_clear_VPortCounters,	FALSE,	"clears the VPort counters (Annex A18)",	FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, TRUE,  FALSE},
 
+{ "allcounters",		stl_pma_get_All_Counters,		TRUE,	"list of all counters (gen2)", 			TRUE,  FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE},
+{ "frequentcounters",	stl_pma_get_FrequentCounters,	TRUE,	"list of frequent counters (gen2)",		FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,  TRUE, FALSE, TRUE},
+{ "infrequentcounters",	stl_pma_get_InfrequentCounters,	TRUE,	"list of infrequent counters (gen2)",	FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE,  TRUE, FALSE, TRUE},
 
 { NULL }
 };
@@ -501,6 +705,7 @@ void pma_Usage(boolean displayAbridged)
 		fprintf(stderr, "opapmaquery -o clearportstatus -n 0x2  # clear all counters local port 1\n");
 		fprintf(stderr, "opapmaquery -o geterrorinfo -n 0x2     # get error info for local port 1\n");
 		fprintf(stderr, "opapmaquery -o clearerrorinfo -n 0x2   # clear all error info, local port 1\n");
+		fprintf(stderr, "opapmaquery -o getvportcounters        # get VPort0 counters, local port\n");
 		fprintf(stderr, "Additional examples:\n");
 		fprintf(stderr, "--------------------\n");
 		fprintf(stderr, "For device at lid 6, get data counters on ports 1-6, inclusive of VL 0 data\n");
@@ -509,6 +714,10 @@ void pma_Usage(boolean displayAbridged)
 		fprintf(stderr, "   opapmaquery -o clearportstatus -l 6 -n 0x2 -e 0x1ffff\n");
 		fprintf(stderr, "For device at lid 6, on ports 1, clear Uncorrectable Error Info\n");
 		fprintf(stderr, "   opapmaquery -o clearerrorinfo -l 6 -n 0x2 -e 0x04000000\n");
+		fprintf(stderr, "For the VPort whose LID is 0x20b, get its counters (Annex A18 VPortCounters):\n");
+		fprintf(stderr, "   opapmaquery -o getvportcounters -l 0x20b\n");
+		fprintf(stderr, "For that VPort, clear only Xmit/Rcv Data and Pkts (bits 0-3):\n");
+		fprintf(stderr, "   opapmaquery -o clearvportcounters -l 0x20b -e 0xf\n");
 	}
 	exit(2);
 }	//Usage

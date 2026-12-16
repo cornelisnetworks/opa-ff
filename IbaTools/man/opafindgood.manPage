@@ -1,212 +1,286 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opafindgood 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opafindgood
-
-
+'\" t
+.\"     Title: opafindgood
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAFINDGOOD" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opafindgood \- \fB(OPA100 only) \fRChecks for hosts that are able to be pinged, accessed via SSH, and active on the Omni\-Path Fabric\&. Produces a list of good hosts meeting all criteria\&. Typically used to identify good hosts to undergo further testing and benchmarking during initial cluster staging and startup\&.
+.SH "SYNTAX"
+.HP \w'\fBopafindgood\fR\ 'u
+\fBopafindgood\fR [\-RAQ] [\-d\ \fIdir\fR] [\-f\ \fIhostfile\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-T\ \fItimelimit\fR]
+.SH "DESCRIPTION"
 .PP
-Checks for hosts that are able to be pinged, accessed via SSH, and active on the Intel(R) Omni-Path Fabric. Produces a list of good hosts meeting all criteria. Typically used to identify good hosts to undergo further testing and benchmarking during initial cluster staging and startup.
+The resulting
+good
+file lists each good host exactly once and can be used as input to create
+\fImpi_hosts\fR
+files for running
+mpi_apps
+and the
+SuperNIC\-Switch cable test\&. The files
+alive,
+running,
+active,
+good, and
+bad
+are created in the selected directory listing hosts passing each criterion\&.
 .PP
-The resulting good file lists each good host exactly once and can be used as input to create \fImpi\(ulhosts\fR files for running mpi\(ulapps and the HFI-SW cable test. The files alive, running, active, good, and bad are created in the selected directory listing hosts passing each criteria.
+This command assumes the Node Description for each host is based on the
+\fIhostname\fR \-s
+output in conjunction with an optional
+hfi1_#
+suffix\&. When using a
+/etc/opa/hosts
+file that lists the hostnames, this assumption may not be correct\&.
 .PP
-This command assumes the Node Description for each host is based on the \fIhostname\fR-s output in conjunction with an optional hfi1\(ul# suffix. When using a /etc/opa/hosts file that lists the hostnames, this assumption may not be correct.
-.PP
-This command automatically generates the file FF\(ulRESULT\(ulDIR/punchlist.csv. This file provides a concise summary of the bad hosts found. This can be imported into Excel directly as a *.csv file. Alternatively, it can be cut/pasted into Excel, and the
+This command automatically generates the file
+FF_RESULT_DIR/punchlist\&.csv\&. This file provides a concise summary of the bad hosts found\&. This can be imported into Excel directly as a
+*\&.csv
+file\&. Alternatively, it can be cut/pasted into Excel, and the
 \fBData/Text to Columns\fR
-toolbar can be used to separate the information into multiple columns at the semicolons.
+toolbar can be used to separate the information into multiple columns at the semicolons\&.
 .PP
 A sample generated output is:
-.PP
-
-.br
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 # opafindgood
-.br
-
 3 hosts will be checked
-.br
-
 2 hosts are pingable (alive)
-.br
-
-2 hosts are ssh\[aq]able (running)
-.br
-
+2 hosts are ssh\*(Aqable (running)
 2 total hosts have FIs active on one or more fabrics (active)
-.br
-
 No Quarantine Node Records Returned
-.br
-
 1 hosts are alive, running, active (good)
-.br
-
 2 hosts are bad (bad)
-.br
-
-Bad hosts have been added to /root/punchlist.csv
-.br
-
-# cat /root/punchlist.csv
-.br
-
-2015/10/04 11:33:22;phs1fnivd13u07n1 hfi1\(ul0 p1 phs1swivd13u06 p16;Link errors
-.br
-
+Bad hosts have been added to /root/punchlist\&.csv
+# cat /root/punchlist\&.csv 
+2015/10/04 11:33:22;phs1fnivd13u07n1 hfi1_0 p1 phs1swivd13u06 
+p16;Link errors
 2015/10/07 10:21:05;phs1swivd13u06;Switch not found in SA DB
-.br
-
-2015/10/09 14:36:48;phs1fnivd13u07n4;Doesn\[aq]t ping
-.br
-
+2015/10/09 14:36:48;phs1fnivd13u07n4;Doesn\*(Aqt ping
 2015/10/09 14:36:48;phs1fnivd13u07n3;No active port
-
-.br
-
+.fi
+.if n \{\
+.RE
+.\}
 .PP
-For a given run, a line is generated for each failing host. Hosts are reported exactly once for a given run. Therefore, a host that does not ping is NOT listed as can\[aq]t ssh nor No active port. There may be cases where ports could be active for hosts that do not ping, especially if Ethernet host names are used for the ping test. However, the lack of ping often implies there are other fundamental issues, such as PXE boot or inability to access DNS or DHCP to get proper host name and IP address. Therefore, reporting hosts that do not ping is typically of limited value.
+For a given run, a line is generated for each failing host\&. Hosts are reported exactly once for a given run\&. Therefore, a host that does not ping is NOT listed as
+can\*(Aqt ssh
+nor
+No active port\&. There may be cases where ports could be active for hosts that do not ping, especially if Ethernet host names are used for the ping test\&. However, the lack of ping often implies there are other fundamental issues, such as
+PXE
+boot or inability to access DNS or
+DHCP
+to get the proper host name and IP address\&. Therefore, reporting hosts that do not ping is typically of limited value\&.
 .PP
-Note that opafindgood queries the SA for NodeDescriptions to determine hosts with active ports. As such, ports may be active for hosts that cannot be accessed via SSH or pinged.
+Note that
+opafindgood
+queries the
+SA
+for NodeDescriptions to determine hosts with active ports\&. As such, ports may be active for hosts that cannot be accessed via
+SSH
+or pinged\&.
 .PP
-By default, opafindgood checks for and reports nodes that are quarantined for security reasons. To skip this, use the -Q option.
-.SH Syntax
-opafindgood [-R|-A|-Q] [-d  \fIdir\fR] [-f  \fIhostfile\fR] [-h \[aq]\fIhosts\fR\[aq]]
-.br
-[-t  \fIportsfile\fR]
-[-p  \fIports\fR] [-T  \fItimelimit\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--R
-
-Skips the running test (SSH). Recommended if password-less SSH is not set up.
-.TP 10
--A
-
-Skips the active test. Recommended if Intel(R) Omni-Path Fabric software or fabric is not up.
-.TP 10
--Q
-
-Skips the quarantine test. Recommended if Intel(R) Omni-Path Fabric software or fabric is not up.
-.TP 10
--d \fIdir\fR
-
-Specifies the directory in which to create alive, active, running, good, and bad files. Default is /etc/opa directory.
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster. Default is /etc/opa/hosts directory.
-.TP 10
--h \fIhosts\fR
-
-Specifies the list of hosts to ping.
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabric(s) for analysis. Default is /etc/opa/ports file.
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabric(s) for analysis.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+By default,
+opafindgood
+checks for and reports nodes that are quarantined for security reasons\&. To skip this, use the
+\-Q
+option\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-R
+.RS 4
+Skips the running test (SSH)\&. Recommended if password\-less
+SSH
+is not set up\&.
+.RE
+.PP
+\-A
+.RS 4
+Skips the active test\&. Recommended if
+Omni\-Path
+Fabric software or fabric is not up\&.
+.RE
+.PP
+\-Q
+.RS 4
+Skips the quarantine test\&. Recommended if
+Omni\-Path
+Fabric software or fabric is not up\&.
+.RE
+.PP
+\-d \fIdir\fR
+.RS 4
+Specifies the directory in which to create alive, active, running, good, and bad files\&. Default is
+/etc/opa
+directory\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts
+directory\&.
+.RE
+.PP
+\-h \fIhosts\fR
+.RS 4
+Specifies the list of hosts to ping\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports
+file\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
+.RE
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.PP
+\-T \fItimelimit\fR
+.RS 4
+Specifies the time limit in seconds for host to respond to
+SSH\&. Default is 20 seconds\&.
+.RE
+.SH "EXAMPLE"
 .sp
-0:y
-Port \fIy\fR within system.
-
+.if n \{\
+.RS 4
+.\}
+.nf
+opafindgood
+opafindgood \-f allhosts
+opafindgood \-h \*(Aqarwen elrond\*(Aq
+HOSTS=\*(Aqarwen elrond\*(Aq opafindgood
+HOSTS_FILE=allhosts opafindgood
+opafindgood \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
-.RE
-
-.TP 10
--T \fItimelimit\fR
-
-Specifies the time limit in seconds for host to respond to SSH. Default is 20 seconds.
-
-.SH Environment Variables
-
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBHOSTS\fR
-
-List of hosts, used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts, used in absence of -f and -h.
-
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-Maximum concurrent operations.
-
-.SH Examples
-opafindgood
+.PP
+\fIHOSTS\fR
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+\fIHOSTS_FILE\fR
+.RS 4
+File containing the list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+\fIPORTS\fR
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIPORTS_FILE\fR
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+Maximum concurrent operations\&.
+.RE
+.SH "COPYRIGHT"
 .br
-
-opafindgood -f allhosts
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-opafindgood -h \[aq]arwen elrond\[aq]
-.br
-
-HOSTS=\[aq]arwen elrond\[aq] opafindgood
-.br
-
-HOSTS\(ulFILE=allhosts opafindgood
-.br
-
-opafindgood -p \[aq]1:1 1:2 2:1 2:2\[aq]

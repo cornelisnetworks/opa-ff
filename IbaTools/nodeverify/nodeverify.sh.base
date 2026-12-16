@@ -11,7 +11,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 #
@@ -38,7 +38,7 @@
 # The following specify expected minimal configuration and performance
 MEMSIZE_EXPECTED=30601808   # size of memory (MemTotal) in k as shown in
                             #  /proc/meminfo
-HFI_COUNT=1                 # expected Number of Intel HFIs
+HFI_COUNT=1                 # expected Number of Intel/CN5K HFIs
 HFI_CPU_CORE[0]=1           # CPU core to use when testing HFI 0 PCI performance
 HFI_CPU_CORE[1]=1           # CPU core to use when testing HFI 1 PCI performance
 HFI_CPU_CORE[2]=1           # CPU core to use when testing HFI 2 PCI performance
@@ -48,14 +48,18 @@ HFI_CPU_CORE[3]=1           # CPU core to use when testing HFI 3 PCI performance
                             # a core within the same CPU socket the HFI's PCI
                             # bus is connected to
 PCI_MAXPAYLOAD=256          # expected value for PCI max payload
+PCI_MAXPAYLOAD_CN5K=512          # expected value for PCI max payload
 PCI_MINREADREQ=512          # expected value for PCI min read req size
 PCI_MAXREADREQ=4096         # expected value for PCI max read req size
 PCI_SPEED="8GT/s"           # expected value for PCI speed on Intel WFR HFI
 PCI_WIDTH="x16"             # expected value for PCI width on Intel WFR HFI
+PCI_SPEED_CN5K="32GT/s"      # expected value for PCI speed on Cornelis CN5K HFI
+PCI_WIDTH_CN5K="x16"         # expected value for PCI width on Cornelis CN5K HFI
 MPI_APPS=$HOME/mpi_apps/    # where to find mpi_apps for HPL test
 MIN_FLOPS="115"             # minimum flops expected from HPL test
 IPOIB_IF="ib0"              # IPoIB interface to check
-IPOIB_MODE="connected"      # IPoIB required mode "connected" or "datagram"
+IPOIB_MODE_CONNECTED="connected"      # IPoIB required mode "connected" or "datagram"
+IPOIB_MODE_DATAGRAM="datagram"      # IPoIB required mode "connected" or "datagram"
 IPOIB_MTU=65520             # IPoIB required MTU
 outputdir=/root             # default outputdir is root -d $DIR overrides
 CPU_DRIVER="intel_pstate"   # power scaling driver for CPU
@@ -81,11 +85,11 @@ STREAM_MIN_BW=40000         # minimum Triad bandwidth for each run of the
 # 
 # The size can also be adjusted to consume a percentage of system memory
 # by adjusting the HPL_PRESSURE variable up or down between 0.1 and 0.9.
-# Note that increasing the value of HPL_PRESSURE will increast the amount
+# Note that increasing the value of HPL_PRESSURE will increase the amount
 # of time the test will take to execute.
 
 # In order to run the single node HPL test, each tested host must be able to
-# ssh to locahost as root
+# ssh to localhost as root
 
 # Set this if you don't want the problem size to match the number of cores on
 # the target node.
@@ -150,7 +154,7 @@ Usage()
 	echo >&2
 	echo "Detailed output is written to stdout and appended to" >&2
 	echo "  OUTPUTDIR/hostverify.res" >&2
-	echo "egrep 'PASS|FAIL' OUTPUTDIR/hostverify.res for a brief summary" >&2
+	echo "grep -E 'PASS|FAIL' OUTPUTDIR/hostverify.res for a brief summary" >&2
 	echo >&2
 	echo "A Intel HFI is required for pcicfg, pcispeed and hfi_pkt tests" >&2
 	exit 0
@@ -164,7 +168,7 @@ fi
 myfilter()
 {
 	# filter out the residual report from HPL
-	egrep 'PASS|FAIL|SKIP'|fgrep -v '||Ax-b||_oo/(eps'
+	grep -E 'PASS|FAIL|SKIP'|grep -F -v '||Ax-b||_oo/(eps'
 }
 
 filter=myfilter
@@ -250,33 +254,45 @@ test_pcicfg()
 	lspci="${lspci:-/sbin/lspci}"
 	[ ! -x "${lspci}" ] && fail "Can't find lspci"
 
-	# get OmniPath Intel stand-alone WFR HFI
+	# get OmniPath Intel stand-alone HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f0 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
 	set +x
 	[ -s pcicfg.stderr ] && fail "Error during run of lspci: $(cat pcicfg.stderr)"
-	# also get OmniPath Intel integrated WFR HFI
+	# also get OmniPath Intel integrated HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f1 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
 	set +x
 	[ -s pcicfg.stderr ] && fail "Error during run of lspci: $(cat pcicfg.stderr)"
+	# Get the Cornelis Networks devices
+	set -x
+	"${lspci}" -n -d 0x434e: 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
+	set +x
+	[ -s pcicfg.stderr ] && fail "Error during run of lspci: $(cat pcicfg.stderr)"
 
 	set -x
-	pci_id=$(egrep -o -m1 "24f[01]" pcicfg.stdout)
-	if [ -z ${pci_id} ]
-	then
-		fail "Error identifying HFI's on the PCI bus"
-	fi
-	
-	
-	"${lspci}" -vvv -d 0x8086:$pci_id 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
+	pci_id=$(grep -E -o -m1 "24f[01]" pcicfg.stdout)
+	cn5k_pci_id=$(grep -E -o -m1 "434e:000[1234]" pcicfg.stdout | cut -d: -f2)
+	if [ -z ${pci_id} ] 
+	then		
+        if [ -z "${cn5k_pci_id}" ]; then
+            fail "Error identifying HFI's on the PCI bus"
+        fi
+        # Use Cornelis device for further checks
+        "${lspci}" -vvv -d 0x434e:${cn5k_pci_id} 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
+		hfi_name="SuperNIC"
+	else
+        # Use Intel device for further checks
+        "${lspci}" -vvv -d 0x8086:${pci_id} 2>pcicfg.stderr | tee -a pcicfg.stdout || fail "Error running lspci"
+		hfi_name="HFI"
+    fi
 	set +x
 
 	hfi_count=$(cat pcicfg.stdout|grep 'MaxPayload .* bytes, MaxReadReq .* bytes' | wc -l)
-	[ $hfi_count -ne $HFI_COUNT ] && { fail_msg "Incorrect number of Intel HFIs: Expect $HFI_COUNT  Got: $hfi_count"; failure=1; }
+	[ $hfi_count -ne $HFI_COUNT ] && { fail_msg "Incorrect number of $hfi_name : Expect $HFI_COUNT  Got: $hfi_count"; failure=1; }
 	[ $HFI_COUNT -eq 0 ] && pass
 
-	cat pcicfg.stdout|egrep 'MaxPayload .* bytes, MaxReadReq .* bytes|^[0-9]' |
+	cat pcicfg.stdout|grep -E 'MaxPayload .* bytes, MaxReadReq .* bytes|^[0-9]' |
 		{
 		failure=0
 		device="Unknown"
@@ -290,9 +306,13 @@ test_pcicfg()
 				payload=$(echo "$result"|cut -f2 -d ' ')
 				readreq=$(echo "$result"|cut -f5 -d ' ')
 
-				[ "$payload" -eq "$PCI_MAXPAYLOAD" ] || { fail_msg "HFI $device: Incorrect MaxPayload of $payload (expected $PCI_MAXPAYLOAD)."; failure=1; }
+				if [ -n "${cn5k_pci_id}" ]; then
+                    [ "$payload" -eq "$PCI_MAXPAYLOAD_CN5K" ] || { fail_msg "$hfi_name $device: Incorrect MaxPayload of $payload (expected $PCI_MAXPAYLOAD_CN5K)."; failure=1; }
+                else
+                    [ "$payload" -eq "$PCI_MAXPAYLOAD" ] || { fail_msg "$hfi_name $device: Incorrect MaxPayload of $payload (expected $PCI_MAXPAYLOAD)."; failure=1; }
+                fi
 
-				[ "$readreq" -le "$PCI_MAXREADREQ" -a "$readreq" -ge "$PCI_MINREADREQ" ] || { fail_msg "HFI $device: MaxReadReq of $readreq out of expected range [$PCI_MINREADREQ,$PCI_MAXREADREQ]."; failure=1; }
+				[ "$readreq" -le "$PCI_MAXREADREQ" -a "$readreq" -ge "$PCI_MINREADREQ" ] || { fail_msg "$hfi_name $device: MaxReadReq of $readreq out of expected range [$PCI_MINREADREQ,$PCI_MAXREADREQ]."; failure=1; }
 
 				device="Unknown"
 			fi
@@ -318,32 +338,45 @@ test_pcispeed()
 	lspci="${lspci:-/sbin/lspci}"
 	[ ! -x "${lspci}" ] && fail "Can't find lspci"
 
-	# get OmniPath Intel stand-alone WFR HFI
+	# get OmniPath Intel stand-alone HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f0 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
 	set +x
 	[ -s pcispeed.stderr ] && fail "Error during run of lspci: $(cat pcispeed.stderr)"
-	# also get OmniPath Intel integrated WFR HFI
+	# also get OmniPath Intel integrated HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f1 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
 	set +x
 	[ -s pcispeed.stderr ] && fail "Error during run of lspci: $(cat pcispeed.stderr)"
+	# Get the Cornelis Networks devices
+	set -x
+	"${lspci}" -n -d 0x434e: 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
+	set +x
+	[ -s pcispeed.stderr ] && fail "Error during run of lspci: $(cat pcispeed.stderr)"
 
 	set -x
-	pci_id=$(egrep -o -m1 "24f[01]" pcispeed.stdout)
-	if [ -z ${pci_id} ]
-	then
-		fail "Error identifying HFI's on the PCI bus"
-	fi
-	
-	"${lspci}" -vvv -d 0x8086:$pci_id 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
+	pci_id=$(grep -E -o -m1 "24f[01]" pcispeed.stdout)
+	cn5k_pci_id=$(grep -E -o -m1 "434e:000[1234]" pcispeed.stdout | cut -d: -f2)
+	if [ -z ${pci_id} ] 
+	then		
+        if [ -z "${cn5k_pci_id}" ]; then
+            fail "Error identifying HFI's on the PCI bus"
+        fi
+        # Use Cornelis device for further checks
+        "${lspci}" -vvv -d 0x434e:${cn5k_pci_id} 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
+		hfi_name="SuperNIC"
+	else
+        # Use Intel device for further checks
+        "${lspci}" -vvv -d 0x8086:${pci_id} 2>pcispeed.stderr | tee -a pcispeed.stdout || fail "Error running lspci"
+		hfi_name="HFI"
+    fi
 	set +x
 
-	hfi_count=$(cat pcispeed.stdout|grep 'Speed .*, Width .*' pcispeed.stdout|egrep -v 'LnkCap|LnkCtl|Supported'| wc -l)
-	[ $hfi_count -ne $HFI_COUNT ] && { fail_msg "Incorrect number of Intel HFIs: Expect $HFI_COUNT  Got: $hfi_count"; failure=1; }
+	hfi_count=$(cat pcispeed.stdout|grep 'MaxPayload .* bytes, MaxReadReq .* bytes' | wc -l)
+	[ $hfi_count -ne $HFI_COUNT ] && { fail_msg "Incorrect number of $hfi_name: Expect $HFI_COUNT  Got: $hfi_count"; failure=1; }
 	[ $HFI_COUNT -eq 0 ] && pass
 
-	cat pcispeed.stdout|egrep 'Speed .*, Width .*|^[0-9]' pcispeed.stdout|egrep -v 'LnkCap|LnkCtl|Supported'|
+	cat pcispeed.stdout|grep -E 'Speed .*, Width .*|^[0-9]' pcispeed.stdout|grep -E -v 'LnkCap|LnkCtl|Supported'|
 		{
 		failure=0
 		device="Unknown"
@@ -354,9 +387,14 @@ test_pcispeed()
 				device=$(echo "$cfgline"|cut -f1 -d ' ')
 			else
 				result=$(echo "$cfgline"|sed -e 's/.*\(Speed .*, Width [^,]*\).*/\1'/)
-
-				expect="Speed $PCI_SPEED, Width $PCI_WIDTH"
-				 [ "$result" = "$expect" ] ||  { fail_msg "HFI $device: Incorrect Speed or Width: Expect: $expect  Got: $result"; failure=1; }
+				if [ -n "${cn5k_pci_id}" ]; then
+					expect="Speed $PCI_SPEED_CN5K (ok), Width $PCI_WIDTH_CN5K (ok)"
+				elif [ -n "${pci_id}" ]; then
+					expect="Speed $PCI_SPEED (ok), Width $PCI_WIDTH (ok)"
+				else
+					expect="Speed $PCI_SPEED, Width $PCI_WIDTH"
+				fi
+				[ "$result" = "$expect" ] ||  { fail_msg "$hfi_name $device: Incorrect Speed or Width: Expect: $expect  Got: $result"; failure=1; }
 				device="Unknown"
 			fi
 		done
@@ -513,25 +551,30 @@ test_hfi_pkt()
 	[ ! -x "${lspci}" ] && fail "Can't find lspci"
 	[ ! -x "${setpci}" ] && fail "Can't find setpci"
 
-	# get OmniPath Intel stand-alone WFR HFI
+	# get OmniPath Intel stand-alone HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f0 2>pciinfo.stderr | tee -a pciinfo.stdout || fail "Error running lspci"
 	set +x
 	[ -s pciinfo.stderr ] && fail "Error during run of lspci: $(cat pciinfo.stderr)"
-	# also get OmniPath Intel integrated WFR HFI
+	# also get OmniPath Intel integrated HFI
 	set -x
 	"${lspci}" -n -d 0x8086:0x24f1 2>pciinfo.stderr | tee -a pciinfo.stdout || fail "Error running lspci"
+	# Get the Cornelis Networks devices
+	set -x
+	"${lspci}" -n -d 0x434e: 2>pciinfo.stderr | tee -a pciinfo.stdout || fail "Error running lspci"
 	set +x
 	[ -s pciinfo.stderr ] && fail "Error during run of lspci: $(cat pciinfo.stderr)"
 
-	pci_id=$(egrep -o -m1 "24f[01]" pciinfo.stdout)
-	if [ $HFI_COUNT -gt 0 ]
-	then
-		[ -z "$pci_id" ] && fail "No Intel HFI found"
-	else
-		[ ! -z "$pci_id" ] && fail "Unexpected Intel HFI found"
-		pass
-	fi
+	# get PCI ID of HFI
+	set -x
+	pci_id=$(grep -E -o -m1 "24f[01]" pciinfo.stdout)
+	cn5k_pci_id=$(grep -E -o -m1 "434e:000[1234]" pciinfo.stdout | cut -d: -f2)
+	if [ -z ${pci_id} ] 
+	then		
+        if [ -z "${cn5k_pci_id}" ]; then
+            fail "Error identifying HFI's on the PCI bus"
+        fi        
+    fi
 
 
 	hfi_pkt_test="${hfi_pkt_test:-/usr/bin/hfi1_pkt_test}"
@@ -539,7 +582,14 @@ test_hfi_pkt()
 
 	failure=0
 	declare -a pci_addr
-	pci_addr=($(lspci -nd 0x8086:$pci_id | cut -d' ' -f1))
+	if [ -n "${cn5k_pci_id}" ]; then
+		pci_addr=($(lspci -nd 0x434e:${cn5k_pci_id} | cut -d' ' -f1))
+		hfi_name="SuperNIC"
+	else
+		pci_addr=($(lspci -nd 0x8086:$pci_id | cut -d' ' -f1))
+		hfi_name="HFI"
+	fi
+	
 
 	for hfi in $(seq 0 $(($HFI_COUNT-1)) )
 	do
@@ -552,36 +602,57 @@ test_hfi_pkt()
 
 		if [ x"${HFI_CPU_CORE[$hfi]}" = x ]
 		then
-			fail_msg "HFI $hfi: HFI_CPU_CORE[$hfi] not specified"
+			fail_msg "$hfi_name $hfi: HFI_CPU_CORE[$hfi] not specified"
 			failure=1
 			continue
-		fi
-
+		fi		
 		pci_bus="$(echo ${pci_addr[$hfi]} | cut -d : -f1):"
 
 		set -x
-		taskset -c ${HFI_CPU_CORE[$hfi]} "${hfi_pkt_test}" -B -U $hfi 2>hfi_pkt_test.stderr | tee hfi_pkt_test.stdout || { fail_msg "HFI $hfi: Error running hfi_pkt_test"; failure=1; continue; }
+		taskset -c ${HFI_CPU_CORE[$hfi]} "${hfi_pkt_test}" -B -U $hfi 2>hfi_pkt_test.stderr | tee hfi_pkt_test.stdout || { fail_msg "$hfi_name $hfi: Error running hfi_pkt_test"; failure=1; continue; }
 		set +x
-		[ -s hfi_pkt_test.stderr ] && { fail_msg "Error during run of hfi_pkt_test: HFI $hfi: $(cat hfi_pkt_test.stderr)"; failure=1; continue; }
+		[ -s hfi_pkt_test.stderr ] && { fail_msg "Error during run of hfi_pkt_test: $hfi_name $hfi: $(cat hfi_pkt_test.stderr)"; failure=1; continue; }
 
 		# Check the PCI-Express Device Status register (offset 0xA into PCIe capability structure).
-		# Lower 4 bits used to indicate if any problems occoured on the bus PCIe bus.
+		# Lower 4 bits used to indicate if any problems occurred on the bus PCIe bus.
 		# Error reports range from simple retry to fatal PCIe errors. From our perspective, any of these should indicate
 		# a problem with the card or the interface, so we declare a problem if this field is non-zero.
 		# See: PCI-Express Base Spec v 3.1, sec 7.8.5.
 
 		# First check the HFI device itself
 		set -x
-		"${setpci}" -s $pci_bus -d 0x8086:$pci_id CAP_EXP+0xa.w 2>pciiset.stderr | tee pciiset.stdout || fail "Error running setpci for HFI device 0x8086:$pci_id"
-		set +x
-		[ -s pciiset.stderr ] && fail "Error running setpci for HFI device 0x8086:$pci_id: $(cat pciiset.stderr)"
+		if [ -n "${cn5k_pci_id}" ]; then
+			"${setpci}" -s $pci_bus -d 0x434e:${cn5k_pci_id} CAP_EXP+0xa.w 2>pciiset.stderr | tee pciiset.stdout || fail "Error running setpci for $hfi_name device 0x434e:${cn5k_pci_id}"
+			set +x
+			[ -s pciiset.stderr ] && fail "Error running setpci for $hfi_name device 0x434e:${cn5k_pci_id}: $(cat pciiset.stderr)"
+		else
+			"${setpci}" -s $pci_bus -d 0x8086:$pci_id CAP_EXP+0xa.w 2>pciiset.stderr | tee pciiset.stdout || fail "Error running setpci for $hfi_name device 0x8086:$pci_id"
+			set +x
+			[ -s pciiset.stderr ] && fail "Error running setpci for $hfi_name device 0x8086:$pci_id: $(cat pciiset.stderr)"
+		fi
 
 		result="0x"
 		result="$result$(cat pciiset.stdout)"
 		let "result&=0x000f"
-		[ "${result}" != "0" ] && { fail_msg "HFI $hfi: PCIe bus problems detected during packet test!"; failure=1; continue; }
+		# if result is not zero then check the result value to provide more detailed error message. One or more error can happen at once.
+		if [ "${result}" != "0" ]; then
+			if [ $((result & 0x1)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Correctable Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x2)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Non-Fatal Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x4)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Fatal Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x8)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Unsupported Request detected on $hfi_name PCI device."
+    		fi
+			failure=1;
+			continue
+		fi
 
-		# Now let's check the PCIe root port the HFI device is attatched to, as it may report errors on it's side independently
+		# Now let's check the PCIe root port the HFI device is attached to, as it may report errors on it's side independently
 		# of the HFI.
 		set -x
 		pci_root_port="$(${lspci} -M 2> /dev/null | grep "$pci_bus Entered via" | cut -d' ' -f4)"
@@ -595,9 +666,24 @@ test_hfi_pkt()
 		result="0x"
 		result="$result$(cat pciiset.stdout)"
 		let "result&=0x000f"
-		[ "${result}" != "0" ] && { fail_msg "HFI $hfi: PCIe bus problems detected during packet test!"; failure=1; continue; }
-
-		pass_msg ": HFI $hfi: No PCIe bus issues detected during buffer test"
+		# if result is not zero then check the result value to provide more detailed error message. One or more error can happen at once.
+		if [ "${result}" != "0" ]; then
+			if [ $((result & 0x1)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Correctable Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x2)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Non-Fatal Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x4)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Fatal Error detected on $hfi_name PCI device."
+    		fi
+    		if [ $((result & 0x8)) -ne 0 ]; then
+        		fail_msg "$hfi_name $hfi: Unsupported Request detected on $hfi_name PCI device."
+    		fi
+			failure=1;
+			continue
+		fi
+		pass_msg ": $hfi_name $hfi: No PCIe bus issues detected during buffer test"
 	done
 	[ $failure -ne 0 ] && exit 1
 
@@ -736,7 +822,7 @@ test_pmodules_off()
 	mod_dir=/lib/modules/$(uname -r)/kernel/drivers/cpufreq/ 
 	if [ -e ${mod_dir} ]
 	then 
-		modules=$(ls ${mod_dir} | egrep *.ko | while read line; do basename ${line} .ko; done)
+		modules=$(ls ${mod_dir} | grep -E *.ko | while read line; do basename ${line} .ko; done)
 	fi
 	
 	ldmodules=
@@ -879,24 +965,35 @@ test_htoff()
 
 test_ipoib()
 {
-	TEST="ipoib"
-	echo "IPoIB test ..."
-	date
-	
-	if [ ! -e /sys/class/net/$IPOIB_IF ]
-	then
-		fail "Given IPoIB interface $IPOIB_IF couldn't be found."
-	fi
+        TEST="ipoib"
+        echo "IPoIB test ..."
+        date
+        ipoib_iface=""
+        ib_iface_count=0
+        interfaces=$(ip -o link show | awk -F': ' '{print $2}')
+        for iface in $interfaces; do
+                if [[ "$iface" =~ ^ib ]]; then
+                        ipoib_iface="$iface"
+                        ib_iface_count=$((ib_iface_count + 1))
+                        echo "Found ib_ipoib interface ${iface}"
+                        set -x
+                        mtu=$(cat /sys/class/net/$ipoib_iface/mtu)
+                        mode=$(cat /sys/class/net/$ipoib_iface/mode)
+                        #[ $mode != "$IPOIB_MODE" ] && fail "$ipoib_iface is in '$mode' mode - should be in '$IPOIB_MODE' mode"
+						if [ "$mode" != "$IPOIB_MODE_CONNECTED" ] && [ "$mode" != "$IPOIB_MODE_DATAGRAM" ]; then
+							fail "$ipoib_iface is in '$mode' mode - should be in '$IPOIB_MODE_CONNECTED' or '$IPOIB_MODE_DATAGRAM' mode"
+						fi
+                        [ $mtu -ne $IPOIB_MTU ] && fail "$ipoib_iface MTU of $mtu - should be $IPOIB_MTU"
+                        set +x
+                fi
+        done
+if [  "$ib_iface_count" -gt 0 ] ; then
+        echo "Total ${ib_iface_count} ib_ipoib interface found."
+        pass ": IPoIB properly configured"
+else
+        fail "Total ${ib_iface_count} ib_ipoib interface found."
+fi
 
-	set -x
-	mtu=$(cat /sys/class/net/$IPOIB_IF/mtu)
-	mode=$(cat /sys/class/net/$IPOIB_IF/mode)
-	
-	[ $mode != "$IPOIB_MODE" ] && fail "$IPOIB_IF is in '$mode' mode - should be in '$IPOIB_MODE' mode"
-	[ $mtu -ne $IPOIB_MTU ] && fail "$IPOIB_IF MTU of $mtu - should be $IPOIB_MTU"
-	set +x
-	
-	pass ": IPoIB properly configured"
 }
 
 # single node HPL

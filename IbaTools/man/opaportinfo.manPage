@@ -1,91 +1,144 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaportinfo 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaportinfo
-
-
+'\" t
+.\"     Title: opaportinfo
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAPORTINFO" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaportinfo \- Displays configuration and state of a specified SuperNIC port on the local host or a remote switch\&.
+.SH "SYNTAX"
+.HP \w'\fBopaportinfo\fR\ 'u
+\fBopaportinfo\fR [\-l\ \fIlid\fR] [\-m\ \fIdest_port\fR] [\-h\ \fIhfi\fR] [\-p\ \fIport\fR] [\-v]
+.SH "DESCRIPTION"
 .PP
-
-\fB(Host or Switch)\fR
-Displays configuration and state of a specified Intel(R) Omni-Path Host Fabric Interface (HFI) port on the local host or a remote switch.
-.SH Syntax
-opaportinfo [-l  \fIlid\fR  [-m  \fIdest\(ulport\fR]] [-h  \fIhfi\fR] [-p  \fIport\fR] [-v]
-.SH Options
-
-.TP 10
--l \fIlid\fR
-
-Specifies the destination LID. Default is local port.
-
-.TP 10
--m \fIdest\(ulport\fR
-
-Specifies the destination port. Default is port with given LID. Useful to access switch ports.
-
-.TP 10
--h \fIhfi\fR
-
-Specifies the HFI to send through/to. Default is first HFI.
-
-.TP 10
--p \fIport\fR
-
-Specifies the port to send through/to. Default is first port.
-
-
-.SH -h and -p options permit a variety of selections:
-
-.TP 10
--h 0
-
-First active port in system (Default).
-
-.TP 10
--h 0 -p 0
-
-First active port in system.
-
-.TP 10
--h \fIx\fR
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h \fIx\fR \fI\fR-p 0
-
-First active port on HFI \fIx\fR.
-
-.TP 10
--h 0 -p \fIy\fR
-
-Port \fIy\fR within system (no matter which ports are active).
-
-.TP 10
--h \fIx\fR \fI\fR-p \fIy\fR
-
-HFI \fIx\fR, port \fIy\fR.
-
-
-.SH Debug Options
-
-.TP 10
--v
-
-Specifies the verbose output. Additional invocations (-v -v ...) turn on debugging, openib debugging, and libibumad debugging.
-
-.SH Examples
-opaportinfo -p 1
+To access switch ports using this command, the
+\-l
+and
+\-m
+options must be given\&. The
+\-l
+option specifies the
+LID
+of switch port 0 (the logical management port for the switch) and
+\-m
+specifies the actual switch port to access\&. To find the LID of the switch port, use
+opaextractlids
+or
+opareport \-o lids\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-l \fIlid\fR
+.RS 4
+Specifies the destination LID\&. Default is local port\&.
+.RE
+.PP
+\-m \fIdest_port\fR
+.RS 4
+Specifies the destination port\&. Default is port with given LID\&. Useful to access switch ports\&.
+.RE
+.PP
+\-h \fIhfi\fR
+.RS 4
+Specifies the
+SuperNIC
+to send through/to\&. Default is first
+SuperNIC\&.
+.RE
+.PP
+\-p \fIport\fR
+.RS 4
+Specifies the port to send through/to\&. Default is first port\&.
+.RE
+.SS "\-h and \-p options permit a variety of selections:"
+.PP
+\fB\-h 0\fR
+.RS 4
+First active port in the system (Default)\&.
+.RE
+.PP
+\fB\-h 0 \-p 0\fR
+.RS 4
+First active port in the system\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p 0\fR
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fB\-h 0 \-p \fR\fB\fIy\fR\fR
+.RS 4
+Port
+\fIy\fR
+within the system (no matter which ports are active)\&.
+.RE
+.PP
+\fB\-h \fR\fB\fIx\fR\fR\fB \-p \fR\fB\fIy\fR\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.SH "DEBUG OPTIONS"
+.PP
+\-v
+.RS 4
+Specifies the verbose output\&. Additional invocations (\(env \(env \&.\&.\&.) turn on debugging,
+openib
+debugging, and
+libibumad
+debugging\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaportinfo \-p 1 
+opaportinfo \-p 2 \-h 2 \-l 5 \-m 18
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
 .br
-
-opaportinfo -p 2 -h 2 -l 5 -m 18
-.SH Description
-
-.PP
-To access switch ports using this command, the -l and -m options must be given. The -l option specifies the LID of switch port 0 (the logical management port for the switch) and -m specifies the actual switch port to access.
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

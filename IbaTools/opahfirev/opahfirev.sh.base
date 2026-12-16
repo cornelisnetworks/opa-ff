@@ -2,6 +2,7 @@
 # BEGIN_ICS_COPYRIGHT8 ****************************************
 #
 # Copyright (c) 2015-2020, Intel Corporation
+# Copyright (c) 2021-2026, Cornelis Networks
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
@@ -11,7 +12,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 #
@@ -70,7 +71,22 @@ fi
 
 BASEDIR=/sys/bus/pci/devices
 
-hfis=`lspci -nn -D -d '8086:*' | egrep -e "24f[01]|Omni-Path" | grep -vi bridge | cut -d\  -f1`
+# Locate lspci: prefer PATH lookup, fall back to /usr/sbin.
+lspci_cmd=$(command -v lspci 2>/dev/null)
+if [ -z "$lspci_cmd" ]; then
+	if [ -x /usr/sbin/lspci ]; then
+		lspci_cmd=/usr/sbin/lspci
+	else
+		echo "Error: lspci command not found; cannot enumerate HFIs." >&2
+		exit 1
+	fi
+fi
+
+hfis=`"$lspci_cmd" -nn -D -d '8086:*' | grep -E -e "24f[01]|Omni-Path" | grep -vi bridge | cut -d\  -f1 | tr ' ' '\n'`
+
+nl=$'\n'
+hfi2=`"$lspci_cmd" -nn -D -d '434e:*' | grep -E -e "000[12]|Cornelis" | grep -vi bridge | cut -d\  -f1 | tr ' ' '\n'`
+hfis="${hfis}${nl}${hfi2}"
 
 if [ -z "$hfis" ]
 then 
@@ -88,10 +104,14 @@ else
 		tmm=0
 		instance=""
 
-		localbus_info=$(lspci -vv -s "${hfi}" | 
-			grep LnkSta: | 
-			sed -e 's/^[[:space:]]*LnkSta:[[:space:]]*//' | 
+		localbus_info=$("$lspci_cmd" -vv -s "${hfi}" |
+			grep LnkSta: |
+			sed -e 's/^[[:space:]]*LnkSta:[[:space:]]*//' |
 			cut -d, -f1-2)
+
+		part_number=$("$lspci_cmd" -vv -s "${hfi}" |
+			grep '\[PN\]' |
+			awk -F': ' '{print $2}')
 
 		driver=${BASEDIR}/${hfi}/infiniband/
 		if [ -e ${driver} ]
@@ -132,14 +152,18 @@ else
 			fi
 		fi
 
-		pci_id=`lspci -n -D -d 0x8086:* | grep ${hfi} | egrep -o 24f[01]`
+		pci_id=`"$lspci_cmd" -n -D -d 0x8086:* | grep ${hfi} | grep -E -o 24f[01]`
+		if [ -z "${pci_id}" ]
+                then
+                        pci_id=`"$lspci_cmd" -n -D -d 0x434e:* | grep ${hfi} | grep -E -o 000[12]`
+                fi
 		if [ -z "${pci_id}" ]
 		then
 			echo "Error identifying HFI's on the PCI bus">&2
 			type="NA"
 			pci_slot="NA"
 		else
-			if [ "$pci_id" = "24f0" ] 
+			if [ "$pci_id" = "24f0" ] || [ "$pci_id" = "0001" ] || [ "$pci_id" = "0002" ]
 			then
 				type="Discrete"
 				pci_slot="${hfi##*:}"
@@ -147,6 +171,7 @@ else
 			else
 				type="Integrated"
 			fi
+
 		fi
 
 	
@@ -175,6 +200,13 @@ else
 		echo "HFI:   $instance"
 		echo "Board: $boardver"
 		echo "SN:    $serial"
+		if [[ $part_number == A00480* ]]; then 
+			echo "PN:    $part_number (dual-port)"
+		elif [[ $part_number == A00428* ]]; then
+			echo "PN:    $part_number (single-port)"
+		else
+			echo "PN:    Unknown"
+		fi
 		if [ "${type}" = "Discrete" ]
 		then
 			echo "Location:$type  Socket:$sckt PCISlot:$pci_slot NUMANode:$nn  HFI$hfi_id"

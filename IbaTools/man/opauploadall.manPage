@@ -1,116 +1,180 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opauploadall 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opauploadall
-
-
+'\" t
+.\"     Title: opauploadall
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAUPLOADALL" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opauploadall \- \fB(OPA100 only) \fRCopies one or more files from a group of hosts to this system\&.
+.SH "SYNTAX"
+.HP \w'\fBopauploadall\fR\ 'u
+\fBopauploadall\fR [\-rp] [\-f\ \fIhostfile\fR] [\-d\ \fIupload_dir\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-u\ \fIuser\fR] source_file... dest_file
+.SH "DESCRIPTION"
 .PP
-
-\fB(Linux)\fR
-Copies one or more files from a group of hosts to this system. Since the file name is the same on each host, a separate directory on this system is created for each host and the file is copied to it. This is a convenient way to upload log files or configuration files for review. This tool can also be used in conjunction with opadownloadall to upload a host specific configuration file, edit it for each host, and download the new version to all the hosts.
-.PP
-
-.B NOTE:
-To copy files from this host to hosts in the cluster, use opascpall or opadownloadall. user@ style syntax cannot be used when specifying filenames.
-
-.SH Syntax
-opauploadall [-rp] [-f  \fIhostfile\fR] [-d  \fIupload\(uldir\fR] [-h \[aq]\fIhosts\fR\[aq]] [-u  \fIuser\fR]
-\fIsource\(ulfile\fR ...  \fIdest\(ulfile\fR
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--p
-
-Performs copy in parallel on all hosts.
-.TP 10
--r
-
-Performs recursive upload of directories.
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster.
+Since the file name is the same on each host, a separate directory on this system is created for each host and the file is copied to it\&. This is a convenient way to upload log files or configuration files for review\&. This tool can also be used in conjunction with
+opadownloadall
+to upload a host\-specific configuration file, edit it for each host, and download the new version to all the hosts\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-Default is /etc/opa/hosts file.
-.TP 10
--h \fIhosts\fR
-
-Specifies the list of hosts to upload from.
-.TP 10
--u \fIuser\fR
-
-Specifies the user to perform copy to. Default is current user code.
-.TP 10
--d \fIupload\(uldir\fR
-
-Specifies the directory to upload to. Default is uploads. If not specified, the environment variable \fBUPLOADS\(ulDIR\fR is used. If that is not exported, the default, /uploads, is used.
-.TP 10
-\fIsource\(ulfile\fR
-
-Specifies the name of files to copy to this system, relative to the current directory. Multiple files may be listed.
-.TP 10
-\fIdest\(ulfile\fR
-
-Specifies the name of the file or directory on this system to copy to. It is relative to  \fIupload\(uldir\fR/\fIHOSTNAME\fR .A local directory within  \fIupload\(uldir\fR/ is created for each hostname.
-
-.IP
-Each uploaded file is copied to upload\(uldir/\fIHOSTNAME\fR/\fIdest\(ulfile\fR within the local system.
-.IP
-If more than one source file is specified or dest\(ulfile has a trailing / , a dest\(ulfile directory will be created.
-.SH Example
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.PP
+To copy files from this host to hosts in the cluster, use
+opascpall
+or
+opadownloadall\&.
+user@
+style syntax cannot be used when specifying filenames\&.
+.sp .5v
+.RE
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-p
+.RS 4
+Performs copy in parallel on all hosts\&.
+.RE
+.PP
+\-r
+.RS 4
+Performs recursive upload of directories\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts
+file\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to upload from\&.
+.RE
+.PP
+\-u \fIuser\fR
+.RS 4
+Specifies the user to perform copy to\&. Default is current user code\&.
+.RE
+.PP
+\-d \fIupload_dir\fR
+.RS 4
+Specifies the directory to upload to\&. Default is
+uploads\&. If not specified, the environment variable
+\fIUPLOADS_DIR\fR
+is used\&. If that is not exported, the default,
+/uploads,
+is used\&.
+.RE
+.PP
+\fIsource_file\fR
+.RS 4
+Specifies the names of files to copy to this system, relative to the current directory\&. Multiple files may be listed\&.
+.RE
+.PP
+\fIdest_file\fR
+.RS 4
+Specifies the names of the file or directory on this system to copy to\&. It is relative to
+\fIupload_dir\fR/\fIHOSTNAME\fR\&.
+.sp
+A local directory within
+\fIupload_dir\fR/
+is created for each hostname\&.
+.sp
+Each uploaded file is copied to
+upload_dir/\fIHOSTNAME\fR/\fIdest_file\fR
+within the local system\&.
+.sp
+If more than one source file is specified or
+dest_file
+has a trailing
+/, a
+dest_file
+directory will be created\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 # upload two files from 2 hosts
-.br
-
-opauploadall -h \[aq]arwen elrond\[aq] capture.tgz /etc/init.d/ipoib.cfg.
-.br
-
-
-.br
-
+opauploadall \-h \*(Aqarwen elrond\*(Aq capture\&.tgz /etc/init\&.d/ipoib\&.cfg \&. 
 # upload two files from all hosts
-.br
-
-opauploadall -p capture.tgz /etc/init.d/ipoib.cfg.
-.br
-
-
-.br
-
-# upload network config files from all hosts
-.br
-
-opauploadall capture.tgz /etc/init.d/ipoib.cfg pre-install
-.SH Environment Variables
-
+opauploadall \-p capture\&.tgz /etc/init\&.d/ipoib\&.cfg \&. 
+# upload network config files from all hosts 
+opauploadall capture\&.tgz /etc/init\&.d/ipoib\&.cfg pre\-install
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBHOSTS\fR
-
-List of hosts; used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts; used in absence of -f and -h.
-
-.TP 10
-\fBUPLOADS\(ulDIR\fR
-
-Directory to upload to, used in absence of -d.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-When the -p option is used, maximum concurrent operations are performed.
+.PP
+\fIHOSTS\fR
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+\fIHOSTS_FILE\fR
+.RS 4
+File containing the list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+\fIUPLOADS_DIR\fR
+.RS 4
+Directory to upload to, used in absence of
+\-d\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+When the
+\-p
+option is used, maximum concurrent operations are performed\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

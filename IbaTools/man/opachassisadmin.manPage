@@ -1,546 +1,655 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opachassisadmin 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opachassisadmin
-
-
+'\" t
+.\"     Title: opachassisadmin
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPACHASSISADMIN" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opachassisadmin \- \fB(OPA100 only) \fRPerforms a number of multi\-step chassis initialization and verification operations, including initial chassis setup, firmware upgrades, chassis reboot, and others\&.
+.SH "SYNTAX"
+.HP \w'\fBopachassisadmin\fR\ 'u
+\fBopachassisadmin\fR [\-c] [\-F\ \fIchassisfile\fR] [\-H\ \*(Aq\fIchassis\fR\*(Aq] [\-P\ \fIpackages\fR] [\-a\ \fIaction\fR] [\-I\ \fIfm_bootstate\fR] [\-S] [\-d\ \fIupload_dir\fR] [\-s\ \fIsecurityfiles\fR] \fIoperation\fR...
+.SH "OPTIONS"
 .PP
-
-\fB(Switch)\fR
-Performs a number of multi-step chassis initialization and verification operations, including initial chassis setup, firmware upgrades, chassis reboot, and others.
-.SH Syntax
-opachassisadmin [-c] [-F  \fIchassisfile\fR] [-H \[aq]\fIchassis\fR\[aq]] [-P  \fIpackages\fR]
-.br
-
-[-a  \fIaction\fR] [-I  \fIfm\(ulbootstate\fR] [-S] [-d  \fIupload\(uldir\fR] [-s  \fIsecurityfiles\fR]
-.br
-
-\fIoperation\fR ...
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--c
-
-Overwrites the result files from any previous run before starting this run.
-
-.TP 10
--F \fIchassisfile\fR
-
-Specifies the file with chassis in cluster. The default is /etc/opa/chassis.
-
-.TP 10
--H \fIchassis\fR
-
-Specifies the list of chassis to execute the operation against.
-
-.TP 10
--P \fIpackages\fR
-
-Specifies the filenames and directories of firmware images to install.
-
-.RS
-
-.IP \(bu
-For directories specified, all .pkg, .dpkg, and .spkg files in directory tree are used. shell wild cards may also be used within quotes.
-.IP \(bu
-For fmconfig, filename of FM config file is used.
-.IP \(bu
-For fmgetconfig, filename to upload to is used. Default opafm.xml.
-
+\-\-help
+.RS 4
+Produces full help text\&.
 .RE
-
-.TP 10
--a \fIaction\fR
-
-Specifies the action for the supplied file. The default is push.
-.RS
-.TP 10
-
+.PP
+\-c
+.RS 4
+Overwrites the result files from any previous run before starting this run\&.
+.RE
+.PP
+\-F \fIchassisfile\fR
+.RS 4
+Specifies the file with chassis in cluster\&. The default is
+/etc/opa/chassis\&.
+.RE
+.PP
+\-H \fIchassis\fR
+.RS 4
+Specifies the list of chassis to execute the operation against\&.
+.RE
+.PP
+\-P \fIpackages\fR
+.RS 4
+Specifies the filenames and directories of firmware images to install\&.
 .sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For directories specified, all
+\&.pkg,
+\&.dpkg, and
+\&.spkg
+files in directory tree are used\&.
+shell
+wild cards may also be used within quotes\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For
+fmconfig, filename of
+FM
+config file is used\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For
+fmgetconfig, filename to upload to is used\&. Default
+opafm\&.xml\&.
+.RE
+.RE
+.PP
+\-a \fIaction\fR
+.RS 4
+Specifies the action for the supplied file\&. The default is
+push\&.
+.PP
 For chassis upgrade:
-
-.RS
-.TP 10
-
-.sp
+.RS 4
+.PP
 push
-Ensures firmware is in primary or alternate.
-
+.RS 4
+Ensures firmware is in primary or alternate\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 select
-Ensures firmware is in primary.
-
+.RS 4
+Ensures firmware is in primary\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 run
-Ensures firmware is in primary and running.
-
+.RS 4
+Ensures firmware is in primary and running\&.
 .RE
-
 .RE
-
-
-.RS
-.TP 10
-
-.sp
-For chassis fmconfig :
-
-.RS
-.TP 10
-
-.sp
+.PP
+For chassis fmconfig:
+.RS 4
+.PP
 push
-Ensures the configuration file is in chassis.
-
+.RS 4
+Ensures the configuration file is in chassis\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 run
-After push, restarts FM on master, stops on secondary.
-
+.RS 4
+After push, restarts
+FM
+on primary, stops on secondary\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 runall
-After push, restarts FM on all management modules.
-
+.RS 4
+After push, restarts
+FM
+on all management modules\&.
 .RE
-
 .RE
-
-.RS
-.TP 10
-
-.sp
-For chassis fmcontrol :
-
-.RS
-.TP 10
-
-.sp
+.PP
+For chassis fmcontrol:
+.RS 4
+.PP
 stop
-Stops FM on all management modules.
-
+.RS 4
+Stops
+FM
+on all management modules\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 run
-Ensures FM running on master, stopped on secondary.
-
+.RS 4
+Ensures
+FM
+running on primary, stopped on secondary\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 runall
-Ensures FM running on all management modules.
-
+.RS 4
+Ensures
+FM
+running on all management modules\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 restart
-Restarts FM on master, stops on secondary.
-
+.RS 4
+Restarts
+FM
+on primary, stops on secondary\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 restartall
-Restarts FM on all MM.
-
+.RS 4
+Restarts
+FM
+on all management modules\&.
 .RE
-
 .RE
-
-.RS
-.TP 10
-
-.sp
-For chassis fmsecurityfiles :
-
-.RS
-.TP 10
-
-.sp
-push
-Ensures FM security files are in chassis.
-
 .RE
-
-.RS
-.TP 10
-
-.sp
-restart
-After push, restarts FM on master, stop on slave.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-restartall
-After push, restarts FM on all MM
-
-.RE
-
-.RE
-
-.TP 10
--I \fIfm\(ulbootstate\fR
-
-Specifies the fmconfig and fmcontrol install options.
-.RS
-.TP 10
-
-.sp
-disable
-Disables FM start at chassis boot.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-enable
-Enables FM start on master at chassis boot.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-enableall
-Enables FM start on all MM at chassis boot.
-
-.RE
-
-
-.TP 10
--d \fIupload\(uldir\fR
-
-Specifies the directory to upload FM configuration files to. Default is uploads.
-
-.TP 10
--S
-
-Securely prompts for password for user on chassis.
-
-.TP 10
--s \fIsecurityFiles\fR
-
-Specifies the security files to install. Default is *.pem. For Chassis \fIfmsecurityfiles\fR, filenames/directories of security files to install. For directories specified, all security files in directory tree are used. Shell wildcards may also be used within quotes.
-
-.IP
-For Chassis \fIfmgetsecurityfiles\fR, filename to upload to. Default is *.pem
-.TP 10
-\fIoperation\fR
-
-Specifies the operation to perform. Can be one or more of:
-.RS
-.TP 10
-
-.sp
-reboot
-Reboots chassis, ensures they go down and come back.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-configure
-Runs wizard to perform chassis configuration.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-upgrade
-Upgrades install of all chassis.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-getconfig
-Gets basic configuration of chassis.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
+.PP
+\-I \fIfm_bootstate\fR
+.RS 4
+Specifies the
 fmconfig
-FM configuration operation on all chassis.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-fmgetconfig
-Fetches FM configuration from all chassis.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
+and
 fmcontrol
-Controls FM on all chassis.
-
+install options\&.
+.PP
+disable
+.RS 4
+Disables
+FM
+start at chassis boot\&.
 .RE
-
-.RS
-.TP 10
-
+.PP
+enable
+.RS 4
+Enables
+FM
+start on primary at chassis boot\&.
+.RE
+.PP
+enableall
+.RS 4
+Enables
+FM
+start on all management modules at chassis boot\&.
+.RE
+.RE
+.PP
+\-d \fIupload_dir\fR
+.RS 4
+Specifies the directory to upload
+FM
+configuration files to\&. Default is
+uploads\&.
+.RE
+.PP
+\-S
+.RS 4
+Securely prompts for password for user on chassis\&.
+.RE
+.PP
+\-s \fIsecurityFiles\fR
+.RS 4
+Specifies the security files to install\&. Default is
+*\&.pem\&.
 .sp
+For Chassis
+\fIfmsecurityfiles\fR, filenames/directories of security files to install\&. For directories specified, all security files in directory tree are used\&. Shell wildcards may also be used within quotes\&.
+.sp
+For Chassis
+\fIfmgetsecurityfiles\fR, filename to upload to\&. Default is
+*\&.pem
+.RE
+.PP
+\fIoperation\fR
+.RS 4
+Specifies the operation to perform\&. Can be one or more of:
+.PP
+reboot
+.RS 4
+Reboots chassis\&.
+.RE
+.PP
+configure
+.RS 4
+Runs wizard to perform chassis configuration\&.
+.RE
+.PP
+upgrade
+.RS 4
+Upgrades install on all chassis\&.
+.RE
+.PP
+getconfig
+.RS 4
+Gets basic configuration of chassis\&.
+.RE
+.PP
+fmconfig
+.RS 4
+FM
+configuration operation on all chassis\&.
+.RE
+.PP
+fmgetconfig
+.RS 4
+Fetches
+FM
+configuration from all chassis\&.
+.RE
+.PP
+fmcontrol
+.RS 4
+Controls
+FM
+on all chassis\&.
+.RE
+.PP
 fmsecurityfiles
-FM security files operation on all chassis.
-
+.RS 4
+FM
+security files operation on all chassis\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 fmgetsecurityfiles
-Fetches FM security files from all chassis.
-
+.RS 4
+Fetches
+FM
+security files from all chassis\&.
 .RE
-
+.sp
 For more information on the operations that can be performed, see
-\fIOperation Details\fR
-.
-
-.SH Example
-opachassisadmin -c reboot
-.br
-
-opachassisadmin -P /root/ChassisFw4.2.0.0.1 upgrade
-.br
-
-opachassisadmin -H \[aq]chassis1 chassis2\[aq] reboot
-.br
-
-CHASSIS=\[aq]chassis1 chassis2\[aq] opachassis\(uladmin reboot
-.br
-
-opachassisadmin -a run -P \[aq]*.pkg\[aq] upgrade
-.SH Environment Variables
-
+Operation Details\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opachassisadmin \-c reboot
+opachassisadmin \-P /root/ChassisFw4\&.2\&.0\&.0\&.1 upgrade
+opachassisadmin \-H \*(Aqchassis1 chassis2\*(Aq reboot
+CHASSIS=\*(Aqchassis1 chassis2\*(Aq opachassis_admin reboot
+opachassisadmin \-a run \-P \*(Aq*\&.pkg\*(Aq upgrade		
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBCHASSIS\fR
-
-List of chassis, used if -H and -F option not supplied.
-
-.TP 10
-\fBCHASSIS\(ulFILE\fR
-
-File containing list of chassis, used in absence of -F and -H.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-Maximum concurrent operations.
-
-.TP 10
-\fBFF\(ulSERIALIZE\(ulOUTPUT\fR
-
-Serializes output of parallel operations (yes or no).
-
-.TP 10
-\fBFF\(ulTIMEOUT\(ulMULT\fR
-
-Multiplier for all timeouts associated with this command. Used if the systems are slow for some reason.
-
-.TP 10
-\fBUPLOADS\(ulDIR\fR
-
-Directory to upload to, used in absence of -d.
-
-
-.SH Operation Details
-
 .PP
-
-\fB(Switch)\fR
-All chassis operations log into the chassis as chassis user admin. Intel recommends using the -S option to securely prompt for a password, in which case the same password is used for all chassis. Alternately, the password may be put in the environment or the opafastfabric.conf file using \fBFF\(ulCHASSIS\(ulADMIN\(ulPASSWORD\fR.
-.PP
-All versions of Intel(R) Omni-Path Switch 100 Series firmware permit SSH keys to be configured within the chassis for secure password-less login. In this case, there is no need to configure a \fBFF\(ulCHASSIS\(ulADMIN\(ulPASSWORD\fR ; and, \fBFF\(ulCHASSIS\(ulLOGIN\(ulMETHOD\fR can be SSH. Refer to the
-\fIIntel(R) Omni-Path Fabric Suite FastFabric User Guide\fR
-
- for more information.
-.TP 10
-upgrade
-
-Upgrades the firmware on each chassis or slot specified. The -P option selects a directory containing .pkg files or provides an explicit list of .pkg files for the chassis and/or slots. The -a option selects the desired minimal state for the new firmware. For each chassis and/or slot selected for upgrade, the .pkg file applicable to that slot is selected and used. If more than one .pkg file is specified of a given card type, the operation is undefined.
-
-.IP
-The upgrade is intelligent and does not upgrade chassis that already have the desired firmware in the desired state (as specified by -a).
-.IP
-When the -a option specifies run, chassis that are not already running the desired firmware are rebooted. By selecting the proper \fBFF\(ulMAX\(ulPARALLEL\fR value, a rolling upgrade or a parallel upgrade may be accomplished. In most cases, a parallel upgrade is recommended for expediency.
-.IP
-For more information about chassis firmware, refer to the
-\fIIntel(R) Omni-Path Fabric Switches GUI User Guide\fR
-
+CHASSIS
+.RS 4
+List of chassis, used if
+\-H
 and
-\fIIntel(R) Omni-Path Fabric Switches Release Notes\fR
-
-.
-.TP 10
-configure
-
-Runs the chassis setup wizard, which asks a series of questions. Once the wizard has finished prompting for configuration information, all the selected chassis are configured through the CLI interface according to the responses. The following options may be configured for all chassis:
-
-.RS
-
-.IP \(bu
-Syslog server IP address, TCP/UDP port number, syslog facility code, and the chassis LogMode.
-
-.IP \(bu
-NTP server
-
-.IP \(bu
-Local time zone
-
-.IP \(bu
-Link CRC Mode
-
-.IP \(bu
-Link width supported
-
-.IP \(bu
-Node description
-
-
+\-F
+option not supplied\&.
 .RE
-
-.TP 10
+.PP
+CHASSIS_FILE
+.RS 4
+File containing the list of chassis, used in absence of
+\-F
+and
+\-H\&.
+.RE
+.PP
+FF_MAX_PARALLEL
+.RS 4
+Maximum concurrent operations\&.
+.RE
+.PP
+FF_SERIALIZE_OUTPUT
+.RS 4
+Serializes output of parallel operations (yes or no)\&.
+.RE
+.PP
+FF_TIMEOUT_MULT
+.RS 4
+Multiplier for all timeouts associated with this command\&. Used if the systems are slow for some reason\&.
+.RE
+.PP
+UPLOADS_DIR
+.RS 4
+Directory to upload to, used in absence of
+\-d\&.
+.RE
+.SH "OPERATION DETAILS"
+.PP
+All chassis operations log into the chassis as chassis user admin\&.
+Cornelis
+recommends using the
+\-S
+option to securely prompt for a password, in which case the same password is used for all chassis\&. Alternatively, the password may be put in the environment or the
+opafastfabric\&.conf
+file using
+FF_CHASSIS_ADMIN_PASSWORD\&.
+.PP
+All versions of the
+Omni\-Path
+Switch
+firmware permit
+SSH
+keys to be configured within the chassis for secure password\-less login\&. In this case, there is no need to configure an
+FF_CHASSIS_ADMIN_PASSWORD; and,
+FF_CHASSIS_LOGIN_METHOD
+can be
+SSH\&.
+.PP
+upgrade
+.RS 4
+Upgrades the firmware on each chassis or slot specified\&. The
+\-P
+option selects a directory containing
+\&.pkg
+files or provides an explicit list of
+\&.pkg
+files for the chassis and/or slots\&. The
+\-a
+option selects the desired minimal state for the new firmware\&. For each chassis and/or slot selected for upgrade, the
+\&.pkg
+file applicable to that slot is selected and used\&. If more than one
+\&.pkg
+file is specified for a given card type, the operation is undefined\&.
+.sp
+The upgrade is intelligent and does not upgrade chassis that already have the desired firmware in the desired state (as specified by
+\-a)\&.
+.sp
+When the
+\-a
+option specifies run, chassis that are not already running the desired firmware are rebooted\&. By selecting the proper
+FF_MAX_PARALLEL
+value, a rolling upgrade or a parallel upgrade may be accomplished\&. In most cases, a parallel upgrade is recommended for expediency\&.
+.RE
+.PP
+configure
+.RS 4
+Runs the chassis setup wizard, which asks a series of questions\&. Once the wizard has finished prompting for configuration information, all the selected chassis are configured through the CLI interface according to the responses\&. The following options may be configured for all chassis:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Syslog server IP address, TCP/UDP
+port number, syslog facility code, and the chassis LogMode
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+NTP
+server
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Local time zone
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Link
+CRC
+Mode
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Link width supported
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Node description
+.RE
+.RE
+.PP
 reboot
-
-Reboots the given chassis and ensures they go down and come back up by pinging them during the reboot process.
-
-.IP
-By selecting the proper \fBFF\(ulMAX\(ulPARALLEL\fR value, a rolling reboot or a parallel reboot may be accomplished. In most cases, a parallel upgrade is recommended for expediency.
-.TP 10
+.RS 4
+Reboots the given chassis and ensures they go down and come back up by pinging them during the reboot process\&.
+.sp
+By selecting the proper
+FF_MAX_PARALLEL
+value, a rolling reboot or a parallel reboot may be accomplished\&. In most cases, a parallel upgrade is recommended for expediency\&.
+.RE
+.PP
 getconfig
-
-Retrieves basic information from a chassis such as syslog, NTP configuration, timezone info, Link CRC Mode, Link Width, and node description.
-
-.TP 10
+.RS 4
+Retrieves basic information from a chassis such as syslog,
+NTP
+configuration, timezone info, Link
+CRC
+Mode, Link Width, and node description\&.
+.RE
+.PP
 fmconfig
-
-Updates the Fabric Manager configuration file on each chassis specified. The -P option selects a file to transfer to the chassis. The -a option selects the desired minimal state for the new configuration and controls whether the FM is started/restarted after the file is updated. The -I option can be used to configure the FM start at boot for the selected chassis.
-
-.TP 10
+.RS 4
+Updates the Fabric Manager configuration file on each chassis specified\&. The
+\-P
+option selects a file to transfer to the chassis\&. The
+\-a
+option selects the desired minimal state for the new configuration and controls whether the
+FM
+is started/restarted after the file is updated\&. The
+\-I
+option can be used to configure the
+FM
+start at boot for the selected chassis\&.
+.RE
+.PP
 fmgetconfig
-
-Uploads the FM configuration file from all selected chassis. The file is uploaded to the selected uploads directory. The -P option specifies the desired destination filename within the uploads directory.
-
-.TP 10
+.RS 4
+Uploads the
+FM
+configuration file from all selected chassis\&. The file is uploaded to the selected uploads directory\&. The
+\-P
+option specifies the desired destination filename within the uploads directory\&.
+.RE
+.PP
 fmcontrol
-
-Allows the FM to be controlled on each chassis specified. The -a option selects the desired state for the FM.
-
-.IP
-The -I option configures the FM start at boot for the selected chassis.
-.TP 10
+.RS 4
+Allows the
+FM
+to be controlled on each chassis specified\&. The
+\-a
+option selects the desired state for the
+FM\&.
+.sp
+The
+\-I
+option configures the
+FM
+start at boot for the selected chassis\&.
+.RE
+.PP
 fmsecurityfiles
-
-Updates the FM security files on each chassis specified. The -s option selects file(s) to transfer to the chassis. The -a option selects the desired minimal state for the new security files. In this release, push is the only supported action.
-
-.TP 10
+.RS 4
+Updates the
+FM
+security files on each chassis specified\&. The
+\-s
+option selects file(s) to transfer to the chassis\&. The
+\-a
+option selects the desired minimal state for the new security files\&. In this release,
+push
+is the only supported action\&.
+.RE
+.PP
 fmgetsecurityfiles
-
-Uploads the FM security files from all selected chassis. The files are uploaded to the selected uploads directory. The -s option specifies the desired destination filename within the uploads directory.
-
-.SH Logging
-
+.RS 4
+Uploads the
+FM
+security files from all selected chassis\&. The files are uploaded to the selected uploads directory\&. The
+\-s
+option specifies the desired destination filename within the uploads directory\&.
+.RE
+.SH "LOGGING"
 .PP
-opachassisadmin provides detailed logging of its results. During each run, the following files are produced:
-.TP 10
-test.res
-
-This file is appended with summary results of run.
-
-.TP 10
-test.log
-
-This file is appended with detailed results of run.
-
-.TP 10
-save\(ultmp/
-
-This file is contains a directory per failed test with detailed logs.
-
-.TP 10
-test\(ultmp*/
-
-This file contains the intermediate results while the test is running.
-
+opachassisadmin
+provides detailed logging of its results\&. During each run, the following files are produced:
 .PP
-The -c option removes all log files.
-.SH ssh Keys
-
+test\&.res
+.RS 4
+This file is appended with summary results of run\&.
+.RE
 .PP
-When performing operations against chassis, Intel recommends setting up SSH keys. If SSH keys are not set up, all chassis must be configured with the same admin password. In this case, Intel recommends using the -S option. The -S option avoids the need to keep the password in configuration files.
-.SH Results
-
+test\&.log
+.RS 4
+This file is appended with detailed results of run\&.
+.RE
 .PP
-Results from opachassisadmin are grouped into test suites, test cases, and test items. A given run of opachassisadmin represents a single test suite. Within a test suite, multiple test cases occur; typically one test case per chassis being operated on. Some of the more complex operations may have multiple test items per test case. Each test item represents a major step in the overall test case.
+save_tmp/
+.RS 4
+This file contains a directory per failed test with detailed logs\&.
+.RE
 .PP
-Each opachassisadmin run appends to test.res and test.log, and creates temporary files in test\(ultmp$PID in the current directory. The test.res file provides an overall summary of operations performed and their results. The same information is also displayed while opachassisadmin is executing. test.log contains detailed information about what was performed, including the specific commands executed and the resulting output. The test\(ultmp directories contain temporary files that reflect tests in progress (or killed). The logs for any failures are logged in the save\(ultemp directory with a directory per failed test case. If the same test case fails more than once, save\(ultemp retains the information from the first failure. Subsequent runs of opachassisadmin are appended to test.log. Intel recommends reviewing failures and using the -c option to remove old logs before subsequent runs of opachassisadmin.
+test_tmp*/
+.RS 4
+This file contains the intermediate results while the test is running\&.
+.RE
 .PP
-opachassisadmin implicitly performs its operations in parallel. However, as for the other tools, \fBFF\(ulMAX\(ulPARALLEL\fR can be exported to change the degree of parallelism. 1000 parallel operations is the default.
+The
+\-c
+option removes all log files\&.
+.SH "SSH KEYS"
+.PP
+When performing operations against chassis,
+Cornelis
+recommends setting up
+SSH
+keys\&. If
+SSH
+keys are not set up, all chassis must be configured with the same admin password\&. In this case,
+Cornelis
+recommends using the
+\-S
+option\&. The
+\-S
+option avoids the need to keep the password in configuration files\&.
+.SH "RESULTS"
+.PP
+Results from
+opachassisadmin
+are grouped into test suites, test cases, and test items\&. A given run of
+opachassisadmin
+represents a single test suite\&. Within a test suite, multiple test cases occur; typically one test case per chassis being operated on\&. Some of the more complex operations may have multiple test items per test case\&. Each test item represents a major step in the overall test case\&.
+.PP
+Each
+opachassisadmin
+run appends to
+test\&.res
+and
+test\&.log, and creates temporary files in
+test_tmp$PID
+in the current directory\&. The
+test\&.res
+file provides an overall summary of operations performed and their results\&. The same information is also displayed while
+opachassisadmin
+is executing\&.
+test\&.log
+contains detailed information about what was performed, including the specific commands executed and the resulting output\&. The
+test_tmp
+directories contain temporary files that reflect tests in progress (or killed)\&. The logs for any failures are logged in the
+save_temp
+directory with a directory per failed test case\&. If the same test case fails more than once,
+save_temp
+retains the information from the first failure\&. Subsequent runs of
+opachassisadmin
+are appended to
+test\&.log\&.
+Cornelis
+recommends reviewing failures and using the
+\-c
+option to remove old logs before subsequent runs of
+opachassisadmin\&.
+.PP
+opachassisadmin
+implicitly performs its operations in parallel\&. However, as for the other tools,
+FF_MAX_PARALLEL
+can be exported to change the degree of parallelism\&. 1000 parallel operations is the default\&.
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

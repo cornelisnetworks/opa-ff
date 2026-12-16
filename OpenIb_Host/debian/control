@@ -1,35 +1,39 @@
 Source: opa
-Maintainer: Breyer, Scott J <scott.j.breyer@intel.com>
+Maintainer: Cornelis Networks Open Source <opensource@cornelisnetworks.com>
 Section: admin
 Priority: optional
 Standards-Version: 3.9.8
-Build-Depends: debhelper (>= 9), libexpat-dev,
- dh-systemd (>= 1.5), bash (>= 3), libibverbs-dev, uuid-dev,
+Build-Depends: debhelper (>= 10), libexpat-dev,
+ bash (>= 3), libibverbs-dev, uuid-dev,
  libibmad-dev, libibumad-dev, ibacm, libncurses5-dev, texinfo
 
-Package: opa-basic-tools
+Package: opa-commands-cn5k6k
 Architecture: linux-any
 Depends: ${misc:Depends}, ${shlibs:Depends}, ${perl:Depends},
- bc, libhfi1 (>= 0.5)
-Description: Management level tools and scripts.
- Contains basic tools for fabric managment necessary on all compute nodes.
+ bc, rdma-core
+Replaces: opa-basic-tools, opa-fastfabric, opaconfig, opa-scripts
+Conflicts: opa-basic-tools, opa-fastfabric, opaconfig, opa-scripts
+Provides: opa-basic-tools, opa-fastfabric, opaconfig, opa-scripts
+Description: Fabric management commands supported on CN5000/CN6000 platforms.
+ Contains tools for fabric management on CN5000/CN6000 compute and management nodes.
+
+Package: opa-commands-opa100
+Architecture: linux-any
+Depends: ${misc:Depends}, ${shlibs:Depends}, ${perl:Depends},
+ opa-commands-cn5k6k (= ${binary:Version}),
+ tcl-expect, tclsh,
+ cron | cron-daemon
+Description: Legacy OPA100 fabric management commands.
+ Contains legacy tools for managing OPA100 fabric. Not supported on CN5000/CN6000.
+ Requires opa-commands-cn5k6k for shared infrastructure common to both platforms.
 
 Package: opa-address-resolution
 Architecture: linux-any
 Depends: ${misc:Depends}, ${shlibs:Depends},
- opa-basic-tools (= ${binary:Version}),
+ opa-commands-cn5k6k (= ${binary:Version}),
  ibacm
 Description: Contains Address Resolution manager
  This is to be filled out more concisely later.
-
-Package: opa-fastfabric
-Architecture: linux-any
-Depends: ${misc:Depends}, ${shlibs:Depends}, ${perl:Depends},
- opa-basic-tools (= ${binary:Version}),
- opa-mpi-apps (= ${binary:Version}),
- tcl-expect, tclsh
-Description: Management level tools and scripts.
- Contains tools for managing fabric on a management node.
 
 Package: opa-libopamgt
 Architecture: linux-any
@@ -44,9 +48,3 @@ Depends: ${misc:Depends}, ${shlibs:Depends},
  opa-libopamgt
 Description: Omni-Path library development headers
  This package contains the necessary headers for opamgt development.
-
-Package: opa-snapconfig
-Architecture: linux-any
-Depends: ${misc:Depends}, ${shlibs:Depends}
-Description: Parse information from snapshot file, issue packets to program
- Contains snapconfig tools

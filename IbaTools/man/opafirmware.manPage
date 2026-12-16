@@ -1,50 +1,73 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opafirmware 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opafirmware
-
-
+'\" t
+.\"     Title: opafirmware
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAFIRMWARE" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opafirmware \- \fB(OPA100 only) \fRReturns firmware information\&.
+.SH "SYNTAX"
+.HP \w'\fBopafirmware\fR\ 'u
+\fBopafirmware\fR [\-\-showVersion\ |\ \-\-showType] \fIfirmwareFile\fR
+.SH "OPTIONS"
 .PP
-Returns firmware information.
-.SH Syntax
-opafirmware [--showVersion | --showType] [ \fIfirmwareFile\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
---showVersion
-
-Specifies the version of the firmware file.
-
-.TP 10
---showType
-
-Specifies the type of the firmware file.
-
-.TP 10
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-\-showVersion
+.RS 4
+Specifies the version of the firmware file\&.
+.RE
+.PP
+\-\-showType
+.RS 4
+Specifies the type of firmware file\&.
+.RE
+.PP
 \fIfirmwareFile\fR
-
-Specifies the firmware filename.
-
-.SH Examples
-# opafirmware --showVersion STL1.q7.10.0.0.0.spkg
+.RS 4
+Specifies the firmware filename\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+# opafirmware \-\-showVersion STL1\&.q7\&.10\&.0\&.0\&.0\&.spkg
+10\&.0\&.0\&.0
+# opafirmware \-\-showType STL1\&.q7\&.10\&.0\&.0\&.0\&.spkg
+Omni_Path_Switch_Products\&.q7
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
 .br
-
-10.0.0.0
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-# opafirmware --showType STL1.q7.10.0.0.0.spkg
-.br
-
-Omni\(ulPath\(ulSwitch\(ulProducts.q7

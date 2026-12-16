@@ -2,6 +2,7 @@
 # BEGIN_ICS_COPYRIGHT8 ****************************************
 #
 # Copyright (c) 2015-2020, Intel Corporation
+# Copyright (c) 2021-2026, Cornelis Networks
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
@@ -11,7 +12,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 #
@@ -306,7 +307,7 @@ functout=
 usage_full()
 {
   echo "Usage: opaxlattopology [-d level] [-v level] [-i level] [-K]" >&2
-  echo "                          [-s hfi_suffix] [source [dest]]" >&2
+  echo "                          [-s hfi_suffix] [-o report] [source] [dest]" >&2
   echo "           or" >&2
   echo "       opaxlattopology --help" >&2
   echo "       --help        -  produce full help text" >&2
@@ -840,7 +841,7 @@ join_fields_into_string()
     fi
   done
 
-  # Add a terminating delimeter (this helps parsers account for empty last column cells)
+  # Add a terminating delimiter (this helps parsers account for empty last column cells)
   if [ "$string" != "" ]; then
     string="${string}${delimiter}"
   fi
@@ -921,7 +922,7 @@ parse_table_header()
      for element in "${element_list[@]}"; do
 
        if [[ "$subelement" == "__root" ]]; then
-         # a root element has is a element without : seperator
+         # a root element has is a element without : separator
          if ! [[ "$element" =~ ":" ]]; then
            misc_hdr_list+=($element)
            continue
@@ -1024,7 +1025,7 @@ add_fields_to_misc_table()
   ((cnt--))
 
   # Sort input entries using the parameter index for opaxmlgenerate
-  # Create a semicolon delmited string
+  # Create a semicolon delimited string
   unset IFS
 
   if [[ "$cnt" -ge 0 ]]; then
@@ -1979,7 +1980,7 @@ do
     fi
    ;;
 
-    # Process Omited Spine
+    # Process Omitted Spine
   5)
     if echo "${t[0]}" | grep -e "$CORE_NAME" > /dev/null 2>&1
       then

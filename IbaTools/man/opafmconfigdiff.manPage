@@ -1,54 +1,86 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opafmconfigdiff 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opafmconfigdiff
-
-
+'\" t
+.\"     Title: opafmconfigdiff
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAFMCONFIGDIFF" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opafmconfigdiff \- \fB(OPA100 only) \fRPerforms a file difference between two configuration files corresponding to two Fabric Manager (FM) instances described by \fIfile1\fR and \fIfile2\fR\&.
+.SH "SYNTAX"
+.HP \w'\fBopafmconfigdiff\fR\ 'u
+\fBopafmconfigdiff\fR [\-f] [\-l] [\-d\ \*(Aq\fIdiff_args\fR\*(Aq] \fIfile1\fR\ \fIfile2\fR
+.SH "OPTIONS"
 .PP
-Performs a file difference between two configuration files corresponding to two FM instances described by \fIfile1\fR and \fIfile2\fR.
-.SH Syntax
-opafmconfigdiff [-f] [-l] [-d \[aq]\fIdiff\(ulargs\fR\[aq]]  \fIfile1 file2\fR
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--f
-
-Filters out FM parameters that are not part of the consistency check. Removes configuration tags that do not cause consistency checks on the FM to fail from diff.
-
-.TP 10
--l
-
-Includes comments in XML to indicate original line numbers.
-
-.TP 10
--d \[aq]\fIdiff\(ulargs\fR\[aq]
-
-Specifies additional arguments to add to diff command. For example, enter uw for unified format ignoring whitespace.
-
-.TP 10
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-f
+.RS 4
+Filters out
+FM
+parameters that are not part of the consistency check\&. Removes configuration tags that do not cause consistency checks on the
+FM
+to fail from diff\&.
+.RE
+.PP
+\-l
+.RS 4
+Includes comments in XML file to indicate original line numbers\&.
+.RE
+.PP
+\-d \*(Aq\fIdiff_args\fR\*(Aq
+.RS 4
+Specifies additional arguments to add to
+diff
+command\&. For example, enter
+\-uw
+for unified format ignoring whitespace\&.
+.RE
+.PP
 \fIfile1 file2\fR
-
-Specifies the names of the configuration files to be compared.
-
-.SH Example
-opafmconfigdiff /etc/opa-fm/opafm.xml  /usr/share/opa-fm/opafm.xml
+.RS 4
+Specifies the names of the configuration files to be compared\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opafmconfigdiff /etc/opa\-fm/opafm\&.xml  /usr/share/opa\-fm/opafm\&.xml
+opafmconfigdiff \-f /etc/opa\-fm/opafm\&.xml  /usr/share/opa\-fm/opafm\&.xml
+opafmconfigdiff \(end \-uw /etc/opa\-fm/opafm\&.xml  /usr/share/opa\-fm/
+opafm\&.xml
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
 .br
-
-opafmconfigdiff -f /etc/opa-fm/opafm.xml  /usr/share/opa-fm/opafm.xml
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-opafmconfigdiff -d -uw /etc/opa-fm/opafm.xml  /usr/share/opa-fm/
-.br
-opafm.xml

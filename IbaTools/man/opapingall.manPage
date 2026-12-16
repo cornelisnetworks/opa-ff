@@ -1,109 +1,159 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opapingall 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opapingall
-
-
+'\" t
+.\"     Title: opapingall
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAPINGALL" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opapingall \- \fB(OPA100 only) \fRPings a group of hosts or chassis to verify that they are powered on and accessible through TCP/IP ping\&.
+.SH "SYNTAX"
+.HP \w'\fBopapingall\fR\ 'u
+\fBopapingall\fR [\-C] [\-p] [\-f\ \fIhostfile\fR] [\-F\ \fIchassisfile\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-H\ \*(Aq\fIchassis\fR\*(Aq]
+.SH "OPTIONS"
 .PP
-
-\fB(All)\fR
-Pings a group of hosts or chassis to verify that they are powered on and accessible through TCP/IP ping.
-.SH Syntax
-opapingall [-C] [-p] [-f  \fIhostfile\fR] [-F  \fIchassisfile\fR] [-h \[aq]hosts\[aq]]
-.br
-[-H \[aq]chassis\[aq]]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--C
-
-Performs a ping against a chassis. Default is hosts.
-
-.TP 10
--p
-
-Pings all hosts/chassis in parallel.
-
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster.
-.br
-Default is /etc/opa/hosts.
-
-.TP 10
--F \fIchassisfile\fR
-
-Specifies the file with chassis in cluster.
-.br
-Default is /etc/opa/chassis.
-
-.TP 10
--h hosts
-
-Specifies the list of hosts to ping.
-
-.TP 10
--H chassis
-
-Specifies the list of chassis to ping.
-
-.SH Example
-opapingall
-.br
-
-opapingall -h \[aq]arwen elrond\[aq]
-.br
-
-HOSTS=\[aq]arwen elrond\[aq] opapingall
-.br
-
-opapingall -C
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
 .PP
-
-.B NOTE:
-This command pings all hosts/chassis found in the specified host/chassis file. The use of -C option merely selects the default file and/or environment variable to use. For this command, it is valid to use a file that lists both hosts and chassis.
-
+\-C
+.RS 4
+Performs a ping against a chassis\&. Default is hosts\&.
+.RE
+.PP
+\-p
+.RS 4
+Pings all hosts/chassis in parallel\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts\&.
+.RE
+.PP
+\-F \fIchassisfile\fR
+.RS 4
+Specifies the file with chassis in cluster\&. Default is
+/etc/opa/chassis\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to ping\&.
+.RE
+.PP
+\-H \*(Aq\fIchassis\fR\*(Aq
+.RS 4
+Specifies the list of chassis to ping\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opapingall
+opapingall \-h \*(Aqarwen elrond\*(Aq
+HOSTS=\*(Aqarwen elrond\*(Aq opapingall
+opapingall \-C
+.fi
+.if n \{\
+.RE
+.\}
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-opapingall -C -H \[aq]chassis1 chassis2\[aq]
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-CHASSIS=\[aq]chassis1 chassis2\[aq] opapingall -C
-.SH Environment Variables
-
-.TP 10
-\fBHOSTS\fR
-
-List of hosts, used if -h option not supplied.
-
-.TP 10
-\fBCHASSIS\fR
-
-List of chassis, used if -H option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts, used in absence of -f and -h.
-
-.TP 10
-\fBCHASSIS\(ulFILE\fR
-
-File containing list of chassis, used in absence of -F and -H.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-When -p option is used, maximum concurrent operations are performed.
+.PP
+This command pings all hosts/chassis found in the specified host/chassis file\&. The use of
+\-C
+option merely selects the default file and/or environment variable to use\&. For this command, it is valid to use a file that lists both hosts and chassis\&.
+.sp .5v
+.RE
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opapingall \-C \-H \*(Aqchassis1 chassis2\*(Aq
+CHASSIS=\*(Aqchassis1 chassis2\*(Aq opapingall \-C
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
+.PP
+The following environment variables are also used by this command:
+.PP
+\fIHOSTS \fR
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+\fICHASSIS\fR
+.RS 4
+List of chassis, used if
+\-H
+option not supplied\&.
+.RE
+.PP
+\fIHOSTS_FILE\fR
+.RS 4
+File containing the list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+\fICHASSIS_FILE\fR
+.RS 4
+File containing the list of chassis, used in absence of
+\-F
+and
+\-H\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+When
+\-p
+option is used, maximum concurrent operations are performed\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,105 +1,132 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH oparesolvehfiport 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-oparesolvehfiport
-
-
+'\" t
+.\"     Title: oparesolvehfiport
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPARESOLVEHFIPORT" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+oparesolvehfiport \- Permits the OPX Software output style, Switch number, and port number arguments to be converted to a OPX Software output style, SuperNIC name, and physical port number\&.
+.SH "SYNTAX"
+.HP \w'\fBoparesolvehfiport\fR\ 'u
+\fBoparesolvehfiport\fR [\-o\ \fIoutput\fR] [\fIhfi\fR] [\fIport\fR]
+.SH "OPTIONS"
 .PP
-
-\fB(Host)\fR
-Permits the Intel(R) Omni-Path Fabric Host Software style Intel(R) Omni-Path Host Fabric Interface (HFI) number and port number arguments to be converted to a Host Software style HFI name and physical port number.
-.SH Syntax
-oparesolvehfiport [-o  \fIoutput\fR] [ \fIhfi\fR] [ \fIport\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--o \fIoutput\fR
-
-Specifies the output type.
-
-.RS
-.TP 10
-
-.sp
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-o \fIoutput\fR
+.RS 4
+Specifies the output type\&.
+.PP
 devname
-Prints the device name, in the format hfiname:portnum (Default).
-
+.RS 4
+Prints the device name, in the format hfiname:portnum (Default)\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 hfinum
-Prints the hfi number.
-
+.RS 4
+Prints the
+SuperNIC
+number\&.
 .RE
-
-.TP 10
+.RE
+.PP
 \fIhfi\fR
-
-Specifies the HFI, numbered 1..n. Using 0 specifies that the -p port port is a system-wide port number. Default is 0.
-
-.TP 10
+.RS 4
+Specifies the
+SuperNIC, numbered 1\&.\&.n\&. Using 0 specifies that the \-p port port is a system\-wide port number\&. Default is 0\&.
+.RE
+.PP
 \fIport\fR
-
-Specifies the port, numbered 1..n. Using 0 specifies the first active port. Default is 0.
-
-.IP
-The HFI and port permit a variety of selections:
-.RS
-.TP 10
-
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
-0 0
-First active port in system.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-\fIx\fR 0
-First active port on HFI \fIx\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-0 \fIy\fR
-Port \fIy\fR within system (no matter which ports are active).
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-\fIx y\fR
-HFI \fIx\fR, port \fIy\fR
-
-.RE
-
-.SH Examples
-oparesolvehfiport 0 1                #Output: hfi1\(ul0:1
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-
-oparesolvehfiport -o devname 0 1     #Output: hfi1\(ul0:1
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-oparesolvehfiport -o hfinum 0 1      #Output: 1
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
+0:0
+.RS 4
+First active port in the system\&.
+.RE
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
+.RE
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+oparesolvehfiport 0 1                #Output: hfi1_0:1
+oparesolvehfiport \-o devname 0 1     #Output: hfi1_0:1
+oparesolvehfiport \-o hfinum 0 1      #Output: 1
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

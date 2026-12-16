@@ -1,261 +1,873 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opachassisanalysis 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opachassisanalysis
-
-
+'\" t
+.\"     Title: opachassisanalysis
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPACHASSISANALYSIS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opachassisanalysis \- \fB(OPA100 only) \fRPerforms analysis of the chassis\&.
+.SH "SYNTAX"
+.HP \w'\fBopachassisanalysis\fR\ 'u
+\fBopachassisanalysis\fR [\-b|\-e] [\-s] [\-d\ \fIdir\fR] [\-F\ \fIchassisfile\fR] [\-H\ \*(Aq\fIchassis\fR\*(Aq]
+.SH "DESCRIPTION"
 .PP
-
-\fB(Switch)\fR
-Performs analysis of the chassis.
-.PP
-The opachassisanalysis tool checks the following for the Intel(R) Omni-Path Fabric Chassis:
-.IP \(bu
-Chassis configuration (as reported by the chassis commands specified in \fBFF\(ulCHASSIS\(ulCMDS\fR in opafastfabric.conf).
-.IP \(bu
-Chassis health (as reported by the chassis command specified in \fBFF\(ulCHASSIS\(ulHEALTH\fR in opafastfabric.conf).
-.SH Syntax
-opachassisanalysis [-b|-e] [-s] [-d  \fIdir\fR] [-F  \fIchassisfile\fR]
-.br
-[-H \[aq]\fIchassis\fR\[aq]]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--b
-
-Specifies the baseline mode. Default is the compare/check mode.
-.TP 10
--e
-
-Evaluates health only. Default is the compare/check mode.
-.TP 10
--s
-
-Saves history of failures (errors/differences).
-.TP 10
--d \fIdir\fR
-
-Specifies the top-level directory for saving baseline and history of failed checks. Default is /var/usr/lib/opa/analysis
-.TP 10
--F \fIchassisfile\fR
-
-Specifies the file with the chassis in the cluster. Default is /etc/opa/chassis
-.TP 10
--H \[aq]\fIchassis\fR\[aq]
-
-Specifies the list of chassis on which to execute the command.
-.SH Example
+The
 opachassisanalysis
-.SH Environment Variables
-
+tool checks the following for the
+Omni\-Path
+Fabric Chassis:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Chassis configuration (as reported by the chassis commands specified in
+FF_CHASSIS_CMDS
+in
+opafastfabric\&.conf)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Chassis health (as reported by the chassis command specified in FF_CHASSIS_HEALTH
+in
+opafastfabric\&.conf)
+.RE
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-b
+.RS 4
+Specifies the baseline mode\&. Default is the compare/check mode\&.
+.RE
+.PP
+\-e
+.RS 4
+Evaluates health only\&. Default is the compare/check mode\&.
+.RE
+.PP
+\-s
+.RS 4
+Saves history of failures (errors/differences)\&.
+.RE
+.PP
+\-d \fIdir\fR
+.RS 4
+Specifies the top\-level directory for saving baseline and history of failed checks\&. Default is
+/var/usr/lib/opa/analysis\&.
+.RE
+.PP
+\-F \fIchassisfile\fR
+.RS 4
+Specifies the file with the chassis in the cluster\&. Default is
+/etc/opa/chassis\&.
+.RE
+.PP
+\-H \*(Aq\fIchassis\fR\*(Aq
+.RS 4
+Specifies the list of chassis on which to execute the command\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opachassisanalysis
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBCHASSIS\fR
-
-List of chassis, used if -F and -H options are not supplied.
-.TP 10
-\fBCHASSIS\(ulFILE\fR
-
-File containing list of chassis, used if -F and -H options are not supplied.
-.TP 10
-\fBFF\(ulANALYSIS\(ulDIR\fR
-
-Top-level directory for baselines and failed health checks.
-.TP 10
-\fBFF\(ulCHASSIS\(ulCMDS\fR
-
-List of commands to issue during analysis, unused if -e option supplied.
-
-.TP 10
-\fBFF\(ulCHASSIS\(ulHEALTH\fR
-
-Single command to issue to check overall health during analysis, unused if -b option supplied.
-
-.SH Details
-
 .PP
-Intel recommends that you set up SSH keys for chassis (see
-\fIopasetupssh\fR
-). If SSH keys are not set up, all chassis must be configured with the same admin password and the password must be kept in the /etc/opa/opafastfabric.conf configuration file.
+CHASSIS
+.RS 4
+List of chassis, used if
+\-F
+and
+\-H
+options are not supplied
+.RE
 .PP
-The default set of \fBFF\(ulCHASSIS\(ulCMDS\fR is:
+CHASSIS_FILE
+.RS 4
+File containing the list of chassis, used if
+\-F
+and
+\-H
+options are not supplied
+.RE
 .PP
-
-.br
-showInventory fwVersion showNodeDesc timeZoneConf timeDSTConf
-.br
-
+FF_ANALYSIS_DIR
+.RS 4
+Top\-level directory for baselines and failed health checks
+.RE
+.PP
+FF_CHASSIS_CMDS
+.RS 4
+List of commands to issue during analysis, unused if
+\-e
+option supplied
+.RE
+.PP
+FF_CHASSIS_HEALTH
+.RS 4
+Single command to issue to check overall health during analysis, unused if
+\-b
+option supplied
+.RE
+.SH "DETAILS"
+.PP
+Cornelis
+recommends that you set up
+SSH
+keys for chassis (see
+opasetupssh)\&. If
+SSH
+keys are not set up, all chassis must be configured with the same admin password and the password must be kept in the
+/etc/opa/opafastfabric\&.conf
+configuration file\&.
+.PP
+The default set of
+FF_CHASSIS_CMDS
+is:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+showInventory fwVersion showNodeDesc timeZoneConf timeDSTConf 
 snmpCommunityConf snmpTargetAddr showChassisIpAddr showDefaultRoute
-
-.br
-
+.fi
+.if n \{\
+.RE
+.\}
 .PP
-The commands specified in \fBFF\(ulCHASSIS\(ulCMDS\fR must be simple commands with no arguments. The output of these commands are compared to the baseline using \fBFF\(ulDIFF\(ulCMD\fR. Therefore, commands that include dynamically changing values, such as port packet counters, should not be included in this list.
+The commands specified in
+FF_CHASSIS_CMDS
+must be simple commands with no arguments\&. The output of these commands is compared to the baseline using
+FF_DIFF_CMD\&. Therefore, commands that include dynamically changing values, such as port packet counters, should not be included in this list\&.
 .PP
-\fBFF\(ulCHASSIS\(ulHEALTH\fR can specify one command (with arguments) to be used to check the chassis health. For chassis with newer firmware, the hwCheck command is recommended. For chassis with older firmware, a benign command, such as fruInfo, should be used. The default is hwCheck. Note that only the exit status of the FF\(ulCHASSIS\(ulHEALTH command is checked. The output is not captured and compared in a snapshot. However, on failure its output is saved to aid diagnosis.
+FF_CHASSIS_HEALTH
+can specify one command (with arguments) to be used to check the chassis\*(Aq health\&. For chassis with newer firmware, the
+hwCheck
+command is recommended\&. For chassis with older firmware, a benign command, such as
+fruInfo, should be used\&. The default is
+hwCheck\&. Note that only the exit status of the
+FF_CHASSIS_HEALTH
+command is checked\&. The output is not captured and compared in a snapshot\&. However, on failure, its output is saved to aid diagnosis\&.
 .PP
-The opachassisanalysis tool performs its analysis against one or more chassis in the fabric. As such, it permits the chassis to be specified using the -H, -F, CHASSIS, chassis\(ulfile or opafastfabric.conf. The handling of these options and settings is comparable to opacmdall -C and similar FastFabric Toolset commands against a chassis.
+The
+opachassisanalysis
+tool performs its analysis against one or more chassis in the fabric\&. As such, it permits the chassis to be specified using the
+\-H,
+\-F,
+CHASSIS, chassis_file
+or
+opafastfabric\&.conf\&. The handling of these options and settings is comparable to
+opacmdall \-C
+and similar
+FastFabric
+Toolset commands against a chassis\&.
 .PP
-All files generated by opafabricanalysis start with chassis. in the file name.
+All files generated by
+opafabricanalysis
+start with
+chassis\&.
+in the file name\&.
 .PP
-The opachassisanalysis tool generates files such as the following within FF\(ulANALYSIS\(ulDIR. The actual file names reflect the individual chassis commands that have been configured through the FF\(ulCHASSIS\(ulHEALTH and FF\(ulCHASSIS\(ulCMDS parameters:
+The
+opachassisanalysis
+tool generates files such as the following within
+FF_ANALYSIS_DIR\&. The actual file names reflect the individual chassis commands that have been configured through the
+FF_CHASSIS_HEALTH
+and
+FF_CHASSIS_CMDS
+literals:
 .PP
-
 \fBHealth Check\fR
-
-.IP \(bu
-latest/chassis.hwCheck Output of hwCheck command for all selected chassis
-
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.hwCheck
+.sp
+Output of
+hwCheck
+command for all selected chassis
+.RE
 .PP
-
-\fBBaseline:\fR
-During a baseline run, the following files are also created in \fIFF\(ulANALYSIS\(ulDIR\fR /latest.
-.IP \(bu
-baseline/chassis.fwVersion Output of fwVersion command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.showChassisIpAddr Output of the showChassisIpAddr. command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.showDefaultRoute Output of the showDefaultRoute command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.showNodeDesc Output of the showNodeDesc command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.showInventory Output of the showInventory command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.snmpCommunityConf Output of the snmpCommunityConf command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.snmpTargetAddr Output of the snmpTargetAddr command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.timeDSTConf Output of the timeDSTConf command for all selected chassis.
-
-.IP \(bu
-baseline/chassis.timeZoneConf Output of the timeZoneConf command for all selected chassis.
-
+\fBBaseline: \fR
+During a baseline run, the following files are also created in
+FF_ANALYSIS_DIR/latest\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.fwVersion
+.sp
+Output of
+fwVersion
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.showChassisIpAddr
+.sp
+Output of the
+showChassisIpAddr\&.
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.showDefaultRoute
+.sp
+Output of the
+showDefaultRoute
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.showNodeDesc
+.sp
+Output of the
+showNodeDesc
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.showInventory
+.sp
+Output of the
+showInventory
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.snmpCommunityConf
+.sp
+Output of the
+snmpCommunityConf
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.snmpTargetAddr
+.sp
+Output of the
+snmpTargetAddr
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.timeDSTConf
+.sp
+Output of the
+timeDSTConf
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/chassis\&.timeZoneConf
+.sp
+Output of the
+timeZoneConf
+command for all selected chassis
+.RE
 .PP
-
 \fBFull Analysis:\fR
-The following .diff files are only created if differences are detected.
-.IP \(bu
-latest/chassis.hwCheck Output of the hwCheck command for all selected chassis.
-
-.IP \(bu
-latest/chassis.fwVersion Output of the fwVersion command for all selected chassis.
-
-.IP \(bu
-latest/chassis.fwVersion.diff diff of the baseline and latest fwVersion.
-
-.IP \(bu
-latest/chassis.showChassisIpAddr Output of the showChassisIpAddr command for all selected chassis.
-
-.IP \(bu
-latest/chassis.showChassisIpAddr.diff diff of baseline and latest showChassisIpAddr.
-
-.IP \(bu
-latest/chassis.showDefaultRoute Output of the showDefaultRoute command for all selected chassis.
-
-.IP \(bu
-latest/chassis.showDefaultRoute.diff diff of the baseline and the latest showDefaultRoute.
-
-.IP \(bu
-latest/chassis.showNodeDesc Output of the showNodeDesc command for all selected chassis.
-
-.IP \(bu
-latest/chassis.showNodeDesc.diff diff of the baseline and latest showNodeDesc.
-
-.IP \(bu
-latest/chassis.showInventory Output of the showInventory command for all selected chassis.
-
-.IP \(bu
-latest/chassis.showInventory.diff diff of the baseline and latest showInventory.
-
-.IP \(bu
-latest/chassis.snmpCommunityConf Output of the snmpCommunityConf command for all selected chassis.
-
-.IP \(bu
-latest/chassis.snmpCommunityConf.diff diff of the baseline and latest snmpCommunityConf.
-
-.IP \(bu
-latest/chassis.snmpTargetAddr Output of the snmpTargetAddr command for all selected chassis.
-
-.IP \(bu
-latest/chassis.snmpTargetAddr.diff diff of the baseline and latest snmpTargetAddr.
-
-.IP \(bu
-latest/chassis.timeDSTConf Output of the timeDSTConf command for all selected chassis.
-
-.IP \(bu
-latest/chassis.timeDSTConf.diff diff of the baseline and latest timeDSTConf.
-
-.IP \(bu
-latest/chassis.timeZoneConf Output of the timeZoneConf command for all selected chassis.
-
-.IP \(bu
-latest/chassis.timeZoneConf.diff diff of the baseline and latest timeZonfConf.
-
+The following
+\&.diff
+files are only created if differences are detected\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.hwCheck
+.sp
+Output of the
+hwCheck
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.fwVersion
+.sp
+Output of the
+fwVersion
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.fwVersion\&.diff
+.sp
+diff
+of the baseline and latest
+fwVersion
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showChassisIpAddr
+.sp
+Output of the
+showChassisIpAddrcommand for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showChassisIpAddr\&.diff
+.sp
+diff
+of baseline and latest
+showChassisIpAddr
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showDefaultRoute
+.sp
+Output of the
+showDefaultRoute
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showDefaultRoute\&.diff
+.sp
+diff
+of the baseline and the latest
+showDefaultRoute
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showNodeDesc
+.sp
+Output of the
+showNodeDesc
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showNodeDesc\&.diff
+.sp
+diff
+of the baseline and latest
+showNodeDesc
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showInventory
+.sp
+Output of the
+showInventory
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.showInventory\&.diff
+.sp
+diff
+of the baseline and latest
+showInventory
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.snmpCommunityConf
+.sp
+Output of the
+snmpCommunityConf
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.snmpCommunityConf\&.diff
+.sp
+diff
+of the baseline and latest
+snmpCommunityConf
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.snmpTargetAddr
+.sp
+Output of the
+snmpTargetAddr
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.snmpTargetAddr\&.diff
+.sp
+diff
+of the baseline and latest
+snmpTargetAddr
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.timeDSTConf
+.sp
+Output of the
+timeDSTConf
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.timeDSTConf\&.diff
+.sp
+diff
+of the baseline and latest
+timeDSTConf
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.timeZoneConf
+.sp
+Output of the
+timeZoneConf
+command for all selected chassis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/chassis\&.timeZoneConf\&.diff
+.sp
+diff
+of the baseline and latest
+timeZonfConf
+.RE
 .PP
-If the -s option is used and failures are detected, files related to the checks that failed are also copied to a time-stamped directory name under FF\(ulANALYSIS\(ulDIR.
-.SH Chassis Items Checked Against the Baseline
-
+If the
+\-s
+option is used and failures are detected, files related to the checks that failed are also copied to a time\-stamped directory name under
+FF_ANALYSIS_DIR\&.
+.SS "Chassis Items Checked Against the Baseline"
 .PP
-Based upon showInventory :
-.IP \(bu
-Addition/removal of Chassis FRUsReplacement is only checked for FRUs that showInventory displays the serial number.
-
-.IP \(bu
-Removal of redundant FRUs (spines, power supply, fan)
+Based upon
+showInventory:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Addition/removal of Chassis
+FRUs
+.sp
+Replacement is only checked for
+FRUs that
+showInventory
+displays the serial number\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Removal of redundant
+FRUs (spines, power supply, fan)\&.
+.RE
 .PP
-Based upon fwVersion:
-.IP \(bu
-Changes to primary or alternate FW versions installed in cards in chassis.
+Based upon
+fwVersion:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to primary or alternate FW versions installed in cards in chassis\&.
+.RE
 .PP
-Based upon showNodeDesc:
-.IP \(bu
-Changes to configured node description for chassis. Note changes detected here would also be detected in fabric level analysis.
+Based upon
+showNodeDesc:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to configured node description for chassis\&. Note changes detected here would also be detected in the fabric\-level analysis\&.
+.RE
 .PP
-Based upon timeZoneConf and timeDSTConf:
-.IP \(bu
-Changes to the chassis time zone and daylight savings time configuration.
+Based upon
+timeZoneConf
+and
+timeDSTConf:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to the chassis time zone and daylight savings time configuration\&.
+.RE
 .PP
-Based upon snmpCommunityConf and snmpTargetAddr:
-.IP \(bu
-Changes to SNMP persistent configuration within the chassis.
+Based upon
+snmpCommunityConf
+and
+snmpTargetAddr:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to
+SNMP
+persistent configuration within the chassis\&.
+.RE
 .PP
-The following Chassis items are not checked against baseline:
-.IP \(bu
-Changes to the chassis configuration on the management LAN (for example, showChassisIpAddr, showDefaultRoute). Such changes typically result in the chassis not responding on the LAN at the expected address that is detected by failures that perform other chassis checks.
-.SH Chassis Items Also Checked During Health Check
-
+The following Chassis items are not checked against the baseline:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to the chassis configuration on the management LAN (for example,
+showChassisIpAddr,
+showDefaultRoute)\&. Such changes typically result in the chassis not responding on the LAN at the expected address that is detected by failures that perform other chassis checks\&.
+.RE
+.SS "Chassis Items Also Checked During Health Check"
 .PP
-Based upon hwCheck:
-.IP \(bu
-Overall health of FRUs in chassis:
-.IP \(bu
+Based upon
+hwCheck:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Overall health of
+FRUs in chassis:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Status of Fans in chassis
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Status of Power Supplies in chassis
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Temp/Voltage for each card
-.IP \(bu
-Presence of adequate power/cooling of FRUs
-.IP \(bu
-Presence of N+1 power/cooling of FRUs
-.IP \(bu
+.RE
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Presence of adequate power/cooling of
+FRUs
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Presence of N+1 power/cooling of
+FRUs
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Presence of Redundant AC input
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

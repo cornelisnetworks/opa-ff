@@ -1,121 +1,150 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opagetvf\(ulenv 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opagetvf\(ulenv
-
-
-.PP
-Provides opagetvf\(ulfunc and opagetvf2\(ulfunc shell functions that query the parameters of a vFabric. Also exports values that indicate the PKEY, SL, MTU, and RATE associated with the vFabric. The typical usage of this tool is to include it in a shell script as:. /usr/sbin/opagetvf\(ulenv
-.PP
-A usage example is provided in:
-.br
-/usr/src/opa/mpi\(ulapps/openmpi.params
-.PP
-
-.B NOTE:
-opagetvf\(ulfunc and opagetvf2\(ulfunc have a similar usage. The difference is whether the MTU and RATE are returned as absolute values or enum values, respectively.
-
-.SH Function Syntax
-opagetvf\(ulfunc "arguments to opagetvf"  \fIpkey\(ulenv\(ulvar\(ulname\fR  \fIsl\(ulenv\(ulvar\(ulname\fR
-.br
-
-[ \fImtu\(ulenv\(ulvar\(ulname\fR [ \fIrate\(ulenv\(ulvar\(ulname\fR]]
+'\" t
+.\"     Title: opagetvf_env
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAGETVF_ENV" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opagetvf_env \- Provides opagetvf_func and opagetvf2_func shell functions that query the parameters of a virtual fabric\&. Also exports values that indicate the PKey, SL, MTU, and RATE associated with the vFabric\&.
+.SH "FUNCTION SYNTAX"
+.HP \w'\fBopagetvf_func\fR\ 'u
+\fBopagetvf_func\fR "arguments\ to\ opagetvf" \fIpkey_env_var_name\fR \fIsl_env_var_name\fR [\fImtu_env_var_name\fR\ [\fIrate_env_var_name\fR]]
 .PP
 or
+.HP \w'\fBopagetvf2_func\fR\ 'u
+\fBopagetvf2_func\fR "arguments\ to\ opagetvf" \fIpkey_env_var_name\fR \fIsl_env_var_name\fR [\fImtu_env_var_name\fR\ [\fIrate_env_var_name\fR]]
+.SH "DESCRIPTION"
 .PP
-
+opagetvf_env
+exports values that indicate the PKey, SL, MTU, and RATE associated with the virtual fabric\&. The typical usage of this tool is to include it in a shell script as:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+\&. /usr/sbin/opagetvf_env
+.fi
+.if n \{\
+.RE
+.\}
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-opagetvf2\(ulfunc "arguments to opagetvf"  \fIpkey\(ulenv\(ulvar\(ulname\fR
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-\fIsl\(ulenv\(ulvar\(ulname\fR
-[ \fImtu\(ulenv\(ulvar\(ulname\fR [ \fIrate\(ulenv\(ulvar\(ulname\fR]]
-
-.br
-
-
-.SH Function Options
-
-.TP 10
+.PP
+opagetvf_func
+and
+opagetvf2_func
+have a similar usage\&. The difference is whether the
+MTU
+and RATE are returned as absolute values or enum values, respectively\&.
+.sp .5v
+.RE
+.SH "FUNCTION OPTIONS"
+.PP
 "arguments to opagetvf"
-
-Specifies a set of arguments to pass to opagetvf to select a virtual fabric.See
-\fIopagetvf\fR
-for more information.
-
-.TP 10
-pkey\(ulenv\(ulvar\(ulname
-
-Specifies the environment variable to fill in with pkey for the selected virtual fabric. The variable given will be exported with the hex numeric value for the pkey.If a variable name of "" is provided, pkey is not saved.
-
-.TP 10
-sl\(ulenv\(ulvar\(ulname
-
-Specifies the environment variable to fill in with service level (sl) for the selected virtual fabric. The variable given will be exported with the numeric value for the sl.If a variable name of "" is provided, sl is not saved.
-
-.TP 10
-mtu\(ulenv\(ulvar\(ulname
-
-Specifies the environment variable to fill in with maximum MTU for the selected virtual fabric. The variable given will be exported with the value for the MTU.If a variable name of "" is provided, MTU is not saved.
-
-.IP
-For opagetvf\(ulfunc, MTU is returned as an absolute value of 2048, 4096, 8192, or 10240.
-.IP
-For opagetvf2\(ulfunc, MTU is returned as an enumerated value of 4, 5, 6, or 7 corresponding to the absolute values above, respectively.
-.IP
-If the selected virtual fabric does not have a limitation specified for MTU, the variable will be unaltered.
-.TP 10
-rate\(ulenv\(ulvar\(ulname
-
-Specifies the environment variable to fill in with maximum static rate for the selected virtual fabric. The variable given will be exported with the value for the rate.If a variable name of "" is provided, rate is not saved.
-
-.IP
-For opagetvf\(ulfunc, rate is returned as an absolute value of 25g, 50g, 75g or 100g.
-.IP
-For opagetvf2\(ulfunc, rate is returned as an enumerated value of 15, 12, 9, or 16 corresponding to the absolute values above, respectively.
-.IP
-If the selected virtual fabric does not have a limitation specified for rate, the variable will be unaltered.
-
-.SH Function Example
-
+.RS 4
+Specifies a set of arguments to pass to
+opagetvf
+to select a virtual fabric\&.
+.sp
+See
+opagetvf
+for more information\&.opagetvf
+.RE
 .PP
-
-.br
-. /usr/sbin/opagetvf\(ulenv
-.br
-
-
-.br
-
-# ensure values are empty in case they are not specified for the
-.br
+\fIpkey_env_var_name\fR
+.RS 4
+Specifies the environment variable to fill in with pkey for the selected virtual fabric\&. The variable given will be exported with the hex numeric value for the pkey\&.
+.sp
+If a variable name of "" is provided, pkey is not saved\&.
+.RE
+.PP
+\fIsl_env_var_name\fR
+.RS 4
+Specifies the environment variable to fill in with service level (SL) for the selected virtual fabric\&. The variable given will be exported with the numeric value for the SL\&.
+.sp
+If a variable name of "" is provided, SL is not saved\&.
+.RE
+.PP
+\fImtu_env_var_name\fR
+.RS 4
+Specifies the environment variable to fill in with MTU for the selected virtual fabric\&. The variable given will be exported with the value for MTU\&.
+.sp
+If a variable name of "" is provided, MTU is not saved\&.
+.sp
+For
+opagetvf_func, MTU is returned as an absolute value of 2048, 4096, 8192, or 10240\&.
+.sp
+Foropagetvf2_func, MTU is returned as an enumerated value of 4, 5, 6, or 7 corresponding to the absolute values above, respectively\&.
+.sp
+If the selected virtual fabric does not have a limitation specified for MTU, the variable will be unaltered\&.
+.RE
+.PP
+\fIrate_env_var_name\fR
+.RS 4
+Specifies the environment variable to fill in with maximum static rate for the selected virtual fabric\&. The variable given will be exported with the value for the rate\&.
+.sp
+If a variable name of "" is provided, rate is not saved\&.
+.sp
+For
+opagetvf_func, rate is returned as an absolute value of 25g, 50g, 75g, or 100g\&.
+.sp
+For
+opagetvf2_func, rate is returned as an enumerated value of 15, 12, 9, or 16 corresponding to the absolute values above, respectively\&.
+.sp
+If the selected virtual fabric does not have a limitation specified for rate, the variable will be unaltered\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+\&. /usr/sbin/opagetvf_env
+# ensure values are empty in case they are not specified for the 
 virtual fabric
-.br
-
 MTU=
-.br
-
 RATE=
+opagetvf_func "\-d \*(AqCompute\*(Aq" PKEY SERVICE_LEVEL MTU RATE
+echo "The Compute Virtual Fabric has pkey: $PKEY SL:$SERVICE_LEVEL 
+MTU: $MTU rate:$RATE"
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
 .br
-
-opagetvf\(ulfunc "-d \[aq]Compute\[aq]" PKEY SERVICE\(ulLEVEL MTU RATE
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-echo "The Compute Virtual Fabric has pkey: $PKEY SL:$SERVICE\(ulLEVEL MTU:
-.br
-$MTU
-rate:$RATE"
-
-
-.br
-
-.PP
-
-.B NOTE:
-Additional examples may be found in /usr/src/opa/mpi\(ulapps/openmpi.params and /usr/src/opa/mpi\(ulapps/mvapich2.params. Those scripts use opagetvf\(ulfunc and opagetvf2\(ulfunc to get virtual fabric parameters and then pass them into openmpi and mvapich2, respectively.
