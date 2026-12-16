@@ -1,103 +1,221 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaxmlgenerate 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
+'\" t
+.\"     Title: opaxmlgenerate
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAXMLGENERATE" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaxmlgenerate \- Use this tool to create an XML representation of fabric data from its CSV form\&.
+.SH "SYNTAX"
+.HP \w'\fBopaxmlgenerate\fR\ 'u
+\fBopaxmlgenerate\fR [\-v] [\-d\ \fIdelimiter\fR] [\-i\ \fInumber\fR] [\-g\ \fIelement\fR] [\-h\ \fIelement\fR] [\-e\ \fIelement\fR] [\-X\ \fIinput_file\fR] [\-P\ \fIparam_file\fR]
+.SH "DESCRIPTION"
+.PP
+Takes CSV data as input and generates sequences of XML containing user\-specified element names and element values within start and end tag specifications\&. Use this tool to create an XML representation of fabric data from its CSV form\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-g/\-\-generate \fIelement\fR
+.RS 4
+Generates value for
+\fIelement\fR
+using value in next field from the input file\&. Can be used multiple times on the command line\&. Values are assigned to elements in order\&.
+.RE
+.PP
+\-h/\-\-header \fIelement\fR
+.RS 4
+Name of the XML element that is the enclosing header start tag\&.
+.RE
+.PP
+\-e/\-\-end \fIelement\fR
+.RS 4
+Name of the XML element that is the enclosing header end tag\&.
+.RE
+.PP
+\-d/\-\-delimit \fIdelimiter\fR
+.RS 4
+Specifies the delimiter character that separates values in the input file\&. Default is semicolon\&.
+.RE
+.PP
+\-i/\-\-indent \fInumber\fR
+.RS 4
+Number of spaces to indent each level of XML output\&. Default is 0\&.
+.RE
+.PP
+\-X/\-\-infile \fIinput_file\fR
+.RS 4
+Generates XML from CSV in
+input_file\&. One record per line with fields in each record separated by the specified delimiter\&.
+.RE
+.PP
+\-P/\-\-pfile \fIparam_file\fR
+.RS 4
+Uses input command line options (parameters) from
+param_file\&.
+.RE
+.PP
+\-v/\-\-verbose
+.RS 4
+Produces verbose output\&. Includes output progress reports during extraction\&.
+.RE
+.SH "DETAILS"
+.PP
 opaxmlgenerate
-
-
+takes the CSV data from an input file\&. It generates fragments of XML, and in combination with a script, can be used to generate complete XML sequences\&.
+opaxmlgenerate
+does not use nor require a connection to an
+Omni\-Path
+Fabric\&.
 .PP
-
-\fB(Linux)\fR
-Takes comma-separated-values (CSV) data as input and generates sequences of XML containing user-specified element names and element values within start and end tag specifications. Use this tool to create an XML representation of fabric data from its CSV form.
-.SH Syntax
-opaxmlgenerate [-v] [-d  \fIdelimiter\fR] [-i  \fInumber\fR] [-g  \fIelement\fR]
-.br
-
-[-h  \fIelement\fR] [-e  \fIelement\fR] [-X  \fIinput\(ulfile\fR] [-P  \fIparam\(ulfile\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--g/--generate \fIelement\fR
-
-Generates value for \fIelement\fR using value in next field from the input file. Can be used multiple times on the command line. Values are assigned to elements in order.
-
-.TP 10
--h/--header \fIelement\fR
-
-Name of the XML element that is the enclosing header start tag.
-
-.TP 10
--e/--end \fIelement\fR
-
-Name of the XML element that is the enclosing header end tag.
-
-.TP 10
--d/--delimit \fIdelimiter\fR
-
-Specifies the delimiter character that separates values in the input file. Default is semicolon.
-
-.TP 10
--i/--indent \fInumber\fR
-
-Number of spaces to indent each level of XML output. Default is 0.
-
-.TP 10
--X/--infile \fIinput\(ulfile\fR
-
-Generates XML from CSV in input\(ulfile. One record per line with fields in each record separated by the specified delimiter.
-
-.TP 10
--P/--pfile \fIparam\(ulfile\fR
-
-Uses input command line options (parameters) from param\(ulfile.
-
-.TP 10
--v/--verbose
-
-Produces verbose output. Includes output progress reports during extraction.
-
-
-.SH Details
-
+opaxmlgenerate
+reads CSV element values and applies element (tag) names to those values\&. The element names are supplied as command line options to the tool and constitute a template that is applied to the input\&.
 .PP
-opaxmlgenerate takes the CSV data from an input file. It generates fragments of XML, and in combination with a script, can be used to generate complete XML sequences. opaxmlgenerate does not use nor require a connection to an Intel(R) Omni-Path Fabric.
+Element names on the command line are of three (3) types, distinguished by their command line option \-
+Generate,
+Header, and
+Header_End\&. The
+Header
+and
+Header_End
+types together constitute enclosing element types\&. Enclosing elements do not contain a value, but serve to separate and organize Generate elements\&.
 .PP
-opaxmlgenerate reads CSV element values and applies element (tag) names to those values. The element names are supplied as command line options to the tool and constitute a template that is applied to the input.
-.PP
-Element names on the command line are of three (3) types, distinguished by their command line option - Generate, Header, and Header\(ulEnd. The Header and Header\(ulEnd types together constitute enclosing element types. Enclosing elements do not contain a value, but serve to separate and organize Generate elements.
-.PP
-Generate elements, along with a value from the CSV input file, cause XML in the form of <element\(ulname> \fIvalue\fR</element\(ulname> to be generated. Generate elements are normally the majority of the XML output since they specify elements containing the input values. Header elements cause an XML header start tag of the form: <element\(ulname> to be generated. Header\(ulEnd elements cause an XML header end tag of the form </element\(ulname> to be generated. Output of enclosing elements is controlled entirely by the placement of those element types on the command line. opaxmlgenerate does
+Generate elements, along with a value from the CSV input file, cause XML in the form of
+<element_name>\fIvalue\fR</element_name>
+to be generated\&. Generate elements are normally the majority of the XML output since they specify elements containing the input values\&. Header elements cause an XML header start tag of the form:
+<element_name>
+to be generated\&. Header_End elements cause an XML header end tag of the form
+</element_name>
+to be generated\&. Output of enclosing elements is controlled entirely by the placement of those element types on the command line\&.
+opaxmlgenerate
+does
 \fBnot\fR
-check for matching start and end tags or proper nesting of tags.
+check for matching start and end tags or proper nesting of tags\&.
 .PP
-Options (parameters) to opaxmlgenerate can be specified on the command line, with a parameter file, or both. A parameter file is specified with -P \fIparam\(ulfile\fR. When a parameter file specification is encountered on the command line, option processing on the command line is suspended, the parameter file is read and processed entirely, and then command line processing is resumed. Option syntax within a parameter file is the same as on the command line. Multiple parameter file specifications can be made, on the command line or within other parameter files. At each point that a parameter file is specified, current option processing is suspended while the parameter file is processed, then resumed. Options are processed in the order they are encountered on the command line or in parameter files. A parameter file can be up to 8192 bytes in size and may contain up to 512 parameters.
-
-.SH Using opaxmlgenerate to Create Topology Input Files
-
+Options (parameters) to
+opaxmlgenerate
+can be specified on the command line, with a parameter file, or both\&. A parameter file is specified with
+\-P \fIparam_file\fR\&. When a parameter file specification is encountered on the command line, option processing on the command line is suspended, the parameter file is read and processed entirely, and then command line processing is resumed\&. Option syntax within a parameter file is the same as on the command line\&. Multiple parameter file specifications can be made, on the command line or within other parameter files\&. At each point that a parameter file is specified, current option processing is suspended while the parameter file is processed, then resumed\&. Options are processed in the order they are encountered on the command line or in parameter files\&. A parameter file can be up to 8192 bytes in size and may contain up to 512 parameters\&.
+.SS "Using opaxmlgenerate to Create Topology Input Files"
 .PP
-opaxmlgenerate can be used to create scripts to translate from user-specific format into the opareport topology\(ulinput file format. opaxmlgenerate itself works against a CSV style file with one line per record. Given such a file it can produce hierarchical XML output of arbitrary complexity and depth.
+opaxmlgenerate
+can be used to create scripts to translate from user\-specific format into the
+opareport topology_input
+file format\&.
+opaxmlgenerate
+itself works against a CSV\-style file with one line per record\&. Given such a file, it can produce hierarchical XML output of arbitrary complexity and depth\&.
 .PP
-The typical flow for a script which translates from a user-specific format into opareport topology\(ulinput would be:
-.IP \(bu
-As needed, reorganize the data into link and node data CSV files, in a sequencing similar to that used by opareport topology\(ulinput. One link record per line in one temporary file, one node record per line in another temporary file and one SM per line in a third temporary file.
-.IP \(bu
-The script must directly output the boilerplate for XML version, etc.
-.IP \(bu
-opaxmlgenerate can be used to output the Link section of the topology\(ulinput, using the link record temporary file.
-.IP \(bu
-opaxmlgenerate can be used to output the Node sections of the topology\(ulinput using the node record temporary file. If desired, there could be separate node record temporary files for HFIs and Switches.
-.IP \(bu
-opaxmlgenerate can be used to output the SM section of the topology\(ulinput, if desired.
-.IP \(bu
-The script must directly output the closing XML tags to complete the topology\(ulinput file.
+The typical flow for a script that translates from a user\-specific format into
+opareport topology_input
+would be:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+As needed, reorganize the data into link and node data CSV files, in a sequencing similar to that used by
+opareport topology_input\&. One link record per line in one temporary file, one node record per line in another temporary file, and one
+SM
+per line in a third temporary file\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+The script must directly output the boilerplate for XML version, etc\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+opaxmlgenerate
+can be used to output the Link section of the
+topology_input, using the link record temporary file\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+opaxmlgenerate
+can be used to output the Node sections of the
+topology_input
+using the node record temporary file\&. If desired, there could be separate node record temporary files for
+SuperNICs and Switches\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+opaxmlgenerate
+can be used to output the
+SM
+section of the
+topology_input, if desired\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+The script must directly output the closing XML tags to complete the
+topology_input
+file\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

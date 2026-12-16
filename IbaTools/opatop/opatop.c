@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -223,7 +224,8 @@ OPATOP_VF_LIST2 g_PmVFList2 = {0};
 STL_PA_VF_INFO_DATA g_PmVFInfo;
 OPATOP_VF_CFG g_pPmVFConfig = {{0}};
 
-STL_PORT_COUNTERS_DATA g_portCounters = {0};
+STL_PORT_COUNTERS_DATA g_portCounters_g1 = {0};
+STL2_PORT_COUNTERS_G2 g_portCounters = {0};
 STL_PA_VF_PORT_COUNTERS_DATA g_hiddenVfPortCounters;
 STL_PA_VF_PORT_COUNTERS_DATA g_vfPortCounters;
 OPATOP_VF_FOCUS g_pPmVFFocus = {{0}};
@@ -248,6 +250,7 @@ int g_scroll_cntrs = 0;
 boolean fb_help = FALSE;
 boolean fb_valid_pa_client = FALSE;
 boolean fb_valid_pa_cpi = FALSE;
+boolean fb_valid_pa_cpi_g2cntrs = FALSE;
 boolean fb_valid_pa_cpi_vf_focus_types = FALSE;
 boolean fb_valid_pa_cpi_list2 = FALSE;
 
@@ -275,7 +278,7 @@ boolean fb_valid_VF_port_counters = FALSE;
 
 char bf_error[81];
 
-/* Array containing util criterias */
+/* Array containing util criteria */
 uint32 conditionUtilArray[] = {
 	STL_PA_SELECT_UTIL_HIGH,
 	STL_PA_SELECT_UTIL_PKTS_HIGH,
@@ -287,7 +290,7 @@ uint32 conditionUtilArray[] = {
 uint32 g_utilGroupArrayEndIdx = 2;
 uint32 g_utilVFArrayEndIdx = 5;
 
-/* Array containing category criterias */
+/* Array containing category criteria */
 uint32 conditionCtgArray[] = {
 	STL_PA_SELECT_CATEGORY_INTEG,
 	STL_PA_SELECT_CATEGORY_CONG,
@@ -301,7 +304,7 @@ uint32 conditionCtgArray[] = {
 uint32 g_ctgGroupArrayEndIdx = 5;
 uint32 g_ctgVFArrayEndIdx = 7;
 
-/* Array containing all criterias */
+/* Array containing all criteria */
 uint32 conditionFocusArray[] = {
 	STL_PA_SELECT_UTIL_HIGH,
 	STL_PA_SELECT_UTIL_PKTS_HIGH,
@@ -900,6 +903,7 @@ void DisplayScreen(char *text_input)
 
 			fb_valid_pa_cpi = TRUE;
 
+			fb_valid_pa_cpi_g2cntrs = (g_PaClassPortInfo->CapMask & STL_PA_CPI_CAPMASK_GEN2_CNTRS ? TRUE : FALSE);
 
 			fb_valid_pa_cpi_vf_focus_types = (g_PaClassPortInfo->CapMask & STL_PA_CPI_CAPMASK_VF_FOCUSTYPES ? TRUE : FALSE);
 
@@ -1067,10 +1071,17 @@ void DisplayScreen(char *text_input)
 	{
 		fb_valid_port_stats = FALSE;
 
-		{
-			if ( omgt_pa_get_port_stats2(g_portHandle, g_imageIdQuery, g_portlid, g_portnum,
+		if (fb_valid_pa_cpi_g2cntrs) {
+			if ( omgt_pa_get_port_stats_g2(g_portHandle, g_imageIdQuery, g_portlid, g_portnum,
 					&g_imageIdResp, &g_portCounters, &g_portCounterFlags, 1, 0) == FSUCCESS) {
 				fb_valid_port_stats = TRUE;
+			}
+		}
+		else {
+			if ( omgt_pa_get_port_stats2(g_portHandle, g_imageIdQuery, g_portlid, g_portnum,
+					&g_imageIdResp, &g_portCounters_g1, &g_portCounterFlags, 1, 0 ) == FSUCCESS ) {
+				fb_valid_port_stats = TRUE;
+				StlPortCountersToPortCountersG2(&g_portCounters_g1, &g_portCounters);
 			}
 		}
 		if (fb_valid_port_stats && (g_PmConfig.pmFlags & STL_PM_PROCESS_VL_COUNTERS) &&
@@ -2327,6 +2338,12 @@ void DisplayScreen(char *text_input)
 				printf( " Multicast: Xmit Pkts: %-10"PRIu64"  Recv Pkts: %-10"PRIu64"\n",
 					g_portCounters.portMulticastXmitPkts, g_portCounters.portMulticastRcvPkts );
 
+				if (fb_valid_pa_cpi_g2cntrs) {
+					printf( " Reliable:  Xmit LTPs: %-10"PRIu64"  Recv LTPs: %-10"PRIu64"\n",
+						g_portCounters.portXmitReliableLTPs, g_portCounters.portMulticastRcvPkts );
+					printf( " NodeClocks: %-10"PRIu64"\n",
+						g_portCounters.nodeClocks );
+				} else
 				{
 					printf("\n\n");
 				}

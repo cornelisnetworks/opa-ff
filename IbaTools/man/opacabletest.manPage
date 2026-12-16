@@ -1,187 +1,250 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opacabletest 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opacabletest
-
-
+'\" t
+.\"     Title: opacabletest
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPACABLETEST" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opacabletest \- \fB(OPA100 only) \fRInitiates or stops Cable Bit Error Rate stress tests for HFI\-to\-Switch links and/or ISLs\&.
+.SH "SYNTAX"
+.HP \w'\fBopacabletest\fR\ 'u
+\fBopacabletest\fR [\-C|\-A] [\-c\ \fIfile\fR] [\-f\ \fIhostfile\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-n\ \fInumprocs\fR] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [start\ |\ start_fi\ |\ start_isl\ |\ stop\ |\ stop_fi\ |\ stop_isl...]
+.SH "OPTIONS"
 .PP
-
-\fB(Switch)\fR
-Initiates or stops Cable Bit Error Rate stress tests for Intel(R) Omni-Path Host Fabric Interface (HFI)-to-switch links and/or ISLs.
-.SH Syntax
-opacabletest [-C|-A] [-c  \fIfile\fR] [-f  \fIhostfile\fR] [-h  \fI\[aq]hosts\[aq]\fR] [-n  \fInumprocs\fR]
-.br
-
-[-t \fIportsfile\fR] [-p  \fIports\fR] [start|start\(ulfi|start\(ulisl|stop|stop\(ulfi|
-.br
-stop\(ulisl] ...
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--C
-
-Clears error counters.
-
-.TP 10
--A
-
-Forces the system to clear hardware error counters. Implies -C.
-
-.TP 10
--c \fIfile\fR
-
-Specifies the error thresholds configuration file. Default is /etc/opa/opamon.si.conf file. Only used if -C or -A specified.
-
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts to include in HFI -to-SW test. Default is /etc/opa/hosts file.
-
-.TP 10
--h \fIhosts\fR
-
-Specifies the list of hosts to include in HFI -SW test.
-
-.TP 10
--n \fInumprocs\fR
-
-Specifies the number of processes per host for HFI -SW test.
-
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabrics when clearing counters. Default is /etc/opa/ports file.
-
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics for counter clear.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-C
+.RS 4
+Clears error counters\&.
+.RE
+.PP
+\-A
+.RS 4
+Forces the system to clear hardware error counters\&. Implies
+\-C\&.
+.RE
+.PP
+\-c \fIfile\fR
+.RS 4
+Specifies the error thresholds configuration file\&. Default is
+/etc/opa/opamon\&.si\&.conf
+file\&. Only used if
+\-C
+or
+\-A
+specified\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts to include in
+SuperNIC\-to\-Switch test\&. Default is
+/etc/opa/hosts
+file\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to include in
+SuperNIC\-Switch test\&.
+.RE
+.PP
+\-n \fInumprocs\fR
+.RS 4
+Specifies the number of processes per host for
+SuperNIC\-Switch test\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabrics when clearing counters\&. Default is
+/etc/opa/ports
+file\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabrics for counter clear\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-0:y
-Port \fIy\fR within system.
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
 .RE
-
-.TP 10
+.RE
+.PP
 start
-
-Starts the HFI -SW and ISL tests.
-
-.TP 10
-start\(ulfi
-
-Starts the HFI -SW test.
-
-.TP 10
-start\(ulisl
-
-Starts the ISL test.
-
-.TP 10
+.RS 4
+Starts the
+SuperNIC\-Switch and
+ISL
+tests\&.
+.RE
+.PP
+start_fi
+.RS 4
+Starts the
+SuperNIC\-Switch test\&.
+.RE
+.PP
+start_isl
+.RS 4
+Starts the
+ISL
+test\&.
+.RE
+.PP
 stop
-
-Stops the HFI -SW and ISL tests.
-
-.TP 10
-stop\(ulfi
-
-Stops the HFI -SW test.
-
-.TP 10
-stop\(ulisl
-
-Stops the ISL test.
-
+.RS 4
+Stops the
+SuperNIC\-Switch and
+ISL
+tests\&.
+.RE
 .PP
-The HFI -SW cable test requires that the \fBFF\(ulMPI\(ulAPPS\(ulDIR\fR is set, and it contains a pre-built copy of the mpi\(ulapps for an appropriate message passing interface (MPI).
+stop_fi
+.RS 4
+Stops the
+SuperNIC\-Switch test\&.
+.RE
 .PP
-The ISL cable test started by this tool assumes that the master Host Subnet Manager (HSM) is running on this host. If using the Embedded Subnet Manager (ESM), or if a different host is the master HSM, the ISL cable test must be controlled by the switch CLI, or by Intel(R) Omni-Path Fabric Suite FastFabric on the master HSM respectively.
-.SH Examples
-opacabletest -A start
-.br
-
-opacabletest -f good -A start
-.br
-
-opacabletest -h \[aq]arwen elrond\[aq] start\(ulfi
-.br
-
-HOSTS=\[aq]arwen elrond\[aq] opacabletest stop
-.br
-
-opacabletest -A
-.SH Environment Variables
-
+stop_isl
+.RS 4
+Stops the
+ISL
+test\&.
+.RE
+.PP
+The
+SuperNIC\-Switch cable test requires that the
+FF_MPI_APPS_DIR
+is set, and it contains a pre\-built copy of the
+mpi_apps
+for an appropriate message passing interface (MPI)\&.
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opacabletest \-A start
+opacabletthe est \-f good \-A start
+opacabletest \-h \*(Aqarwen elrond\*(Aq start_fi
+HOSTS=\*(Aqarwen elrond\*(Aq opacabletest stop
+opacabletest \-A
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBHOSTS\fR
-
-List of hosts, used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts, used in absence of -f and -h.
-
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-Maximum concurrent operations.
+.PP
+HOSTS
+.RS 4
+List of hosts, used if
+\-h
+option not supplied\&.
+.RE
+.PP
+HOSTS_FILE
+.RS 4
+File containing the list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+PORTS
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+PORTS_FILE
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+FF_MAX_PARALLEL
+.RS 4
+Maximum concurrent operations\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

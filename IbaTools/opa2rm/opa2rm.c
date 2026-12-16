@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -79,7 +80,7 @@ FabricData_t	g_Fabric;
 
 // In order to allow removal of spaces, sorting and compacting
 // names into ranges (eg. compute[1-10]) we keep a NameData per
-// name we want to show.  The NameData includes the reformated full name
+// name we want to show.  The NameData includes the reformatted full name
 // and the parsed elements of body, numeric range and end
 typedef struct NameData_s {
 	cl_map_item_t	NameListEntry;	// nameList, key is name
@@ -308,7 +309,7 @@ void SetNameToGuid(NameData_t *namep, EUI64 guid)
 //				such as Leaf101_opacore[1-7]
 // guid - use text representation of hex GUID
 // TBD - future - could add multi-rail suffix addition or replace modes
-//		- algortihmic suffix (hf1_0 -> -opa1, hfi1_1 -> -opa2)
+//		- algorithmic suffix (hf1_0 -> -opa1, hfi1_1 -> -opa2)
 typedef enum {
 	NAME_MODE_UNDERSCORE = 1,
 	NAME_MODE_FLIP = 2,
@@ -1240,9 +1241,9 @@ struct option options[] = {
 		{ "trunc", no_argument, NULL, 't' },
 		{ "prefix", required_argument, NULL, 'p' },
 		{ "suffix", required_argument, NULL, 's' },
-		{ "strict", required_argument, NULL, 'S' },
-		{ "check", required_argument, NULL, 'C' },
-		{ "focus", no_argument, NULL, 'F' },
+		{ "strict", no_argument, NULL, 'S' },
+		{ "check", no_argument, NULL, 'C' },
+		{ "focus", required_argument, NULL, 'F' },
 		{ "help", no_argument, NULL, '$' },	// use an invalid option character
 
 		{ 0 }
@@ -1250,8 +1251,8 @@ struct option options[] = {
 
 void Usage_full(void)
 {
-	fprintf(stderr, "Usage: opa2rm [-v] [-q] -o output [-g|-u|-t] [-F point]\n"
-					"                 [-p prefix] [-s suffix] topology_input\n");
+	fprintf(stderr, "Usage: opa2rm [-v] [-q] -o output [-g|-u|-t] [-F focus]\n"
+					"                 [-p prefix] [-s suffix] [-C|-S] topology_input\n");
 	fprintf(stderr, "              or\n");
 	fprintf(stderr, "       opa2rm --help\n");
 	fprintf(stderr, "    --help                    - produce full help text\n");

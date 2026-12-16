@@ -1,7 +1,7 @@
 Name: opa
-Version: 10.14.4.0
-Release: 20%{?dist}
-Summary: Cornelis Omni-Path basic tools and libraries for fabric managment.
+Version: 14.0.0.0
+Release: 52%{?dist}
+Summary: Cornelis Omni-Path basic tools and libraries for fabric management.
 
 Group: System Environment/Libraries
 License: GPLv2/BSD 
@@ -12,51 +12,18 @@ Url: https://github.com/cornelisnetworks/opa-ff
 # tar czf opa.tgz --exclude-vcs .
 Source: opa.tgz
 ExclusiveArch: x86_64
-# The Cornelis(TM) OPX product line is only available on x86_64 platforms at this time.
+# The Cornelis(R) Omni-Path product line is only available on x86_64 platforms at this time.
 
 __RPM_DEBUG_PKG
 
 %description
-This package contains the tools necessary to manage an Cornelis(TM) Omni-Path Express fabric.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
-
-%package basic-tools
-Summary: Managment level tools and scripts.
-Group: System Environment/Libraries
-
-Requires: rdma bc
-
-Requires: __RPM_REQ_BASIC1
-Requires: __RPM_REQ_BASIC2
-BuildRequires: __RPM_BLDREQ1
-BuildRequires: __RPM_BLDREQ2
-
-%if 0%{?rhel}
-Epoch: 1
-%endif
-
-%description basic-tools
-Contains basic tools for fabric managment necessary on all compute nodes.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
-
-%package fastfabric
-Summary: Management level tools and scripts.
-Group: System Environment/Libraries
-Requires: opa-basic-tools cronie
-
-%if 0%{?rhel}
-Epoch: 1
-%endif
-
-%description fastfabric
-Contains tools for managing fabric on a managment node.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
+This package contains the tools necessary to manage an Cornelis(R) Omni-Path Architecture fabric.
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
 
 %package address-resolution
 Summary: Contains Address Resolution manager
 Group: System Environment/Libraries
-Requires:  __RPM_REQ_ADDR_RES
-
+Requires: __RPM_REQ_ADDR_RES
 %if 0%{?rhel}
 Epoch: 1
 %endif
@@ -64,36 +31,83 @@ Epoch: 1
 %description address-resolution
 This package contains the ibacm distributed SA provider (dsap) for name and address resolution on OPA platform.
 It also contains the library and tools to access the shared memory database exported by dsap.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
+
+__RPM_OPASNAPCONFIG1
 
 %package libopamgt
 Summary: Omni-Path management API library
 Group: System Environment/Libraries
 Requires: __RPM_REQ_OPAMGT
 
+
 %description libopamgt
 This package contains the library necessary to build applications that interface with an Omni-Path FM.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
-
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
 
 %package libopamgt-devel
 Summary: Omni-Path library development headers
 Group: System Environment/Libraries
 Requires: __RPM_REQ_OPAMGT_DEV
 
+
 %description libopamgt-devel
 This package contains the necessary headers for opamgt development.
-IFSComponent: Tools_FF 10.14.4.0.20%{?dist}
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
+
+%package commands-cn5k6k
+Summary: Fabric management commands supported on CN5000/CN6000 platforms
+Group: System Environment/Libraries
+Obsoletes: opa-basic-tools
+Provides:  opa-basic-tools = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes: opa-fastfabric
+Provides:  opa-fastfabric = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes: opaconfig
+Provides:  opaconfig = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes: opa-scripts
+Provides:  opa-scripts = %{?epoch:%{epoch}:}%{version}-%{release}
+Requires: rdma bc
+Requires: __RPM_REQ_BASIC1
+Requires: __RPM_REQ_BASIC2
+BuildRequires: __RPM_BLDREQ1
+BuildRequires: __RPM_BLDREQ2
+%if 0%{?rhel}
+Epoch: 1
+%endif
+
+%description commands-cn5k6k
+Contains fabric management tools supported on CN5000 and CN6000 platforms.
+Consolidates commands from the legacy opa-basic-tools, opa-fastfabric, and opa-scripts RPMs.
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
+
+%package commands-opa100
+Summary: Legacy OPA100 fabric management commands
+Group: System Environment/Libraries
+Requires: opa-commands-cn5k6k = %{?epoch:%{epoch}:}%{version}-%{release}
+Requires: cronie
+Requires: expect
+%if 0%{?rhel}
+Epoch: 1
+%endif
+
+%description commands-opa100
+Contains legacy fabric management tools for OPA100 backward compatibility.
+These commands target OPA100 hardware and are not supported on CN5000/CN6000
+platforms. Depends on opa-commands-cn5k6k for shared infrastructure
+(libraries, utilities) common to both OPA100 and CN5000/CN6000 platforms.
+Consolidates commands from the legacy opa-fastfabric, opaconfig, and
+opa-scripts RPMs. (opa-basic-tools content is in opa-commands-cn5k6k.)
+IFSComponent: Tools_FF 14.0.0.0.52%{?dist}
 
 %prep
 #rm -rf %{_builddir}/*
 #tar xzf %_sourcedir/%name.tgz
+
 %setup -q -c
 
 %build
 cd OpenIb_Host
- __RPM_FS ./ff_build.sh %{_builddir} $BUILD_ARGS
-
+__RPM_FS ./ff_build.sh %{_builddir} $BUILD_ARGS
 
 %install
 BUILDDIR=%{_builddir} DESTDIR=%{buildroot} LIBDIR=/usr/lib DSAP_LIBDIR=%{_libdir} ./OpenIb_Host/ff_install.sh
@@ -101,9 +115,101 @@ BUILDDIR=%{_builddir} DESTDIR=%{buildroot} LIBDIR=/usr/lib DSAP_LIBDIR=%{_libdir
 %post address-resolution -p /sbin/ldconfig
 %postun address-resolution -p /sbin/ldconfig
 
-%preun fastfabric
-cd /usr/src/opa/mpi_apps >/dev/null 2>&1
-make -k clean >/dev/null 2>&1 || : # suppress all errors and return codes from the make clean.
+%post commands-cn5k6k
+if [ $1 = 1 ]; then
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl enable opa >/dev/null 2>&1 || :
+    fi
+fi
+
+# Post-install configuration absorbed from opa-scripts %post / commands-opa100
+# %post (opasystemconfig now ships in commands-cn5k6k).
+# Environment variables may be set by the INSTALL script caller:
+#   0 = disable, 1 = enable, -1 = leave as-is (use default)
+if [ "$OPA_INSTALL_CALLER" != "0" ]; then
+    if [ "$OPA_UDEV_RULES" = "0" ]; then
+        /sbin/opasystemconfig --disable Udev_Access >/dev/null 2>&1 || :
+    elif [ "$OPA_UDEV_RULES" != "-1" ]; then
+        /sbin/opasystemconfig --enable Udev_Access >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_LIMITS_CONF" = "0" ]; then
+        /sbin/opasystemconfig --disable Memory_Limit >/dev/null 2>&1 || :
+    elif [ "$OPA_LIMITS_CONF" != "-1" ]; then
+        /sbin/opasystemconfig --enable Memory_Limit >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_IRQBALANCE" = "0" ]; then
+        /sbin/opasystemconfig --disable Irq_Balance >/dev/null 2>&1 || :
+    elif [ "$OPA_IRQBALANCE" != "-1" ]; then
+        /sbin/opasystemconfig --enable Irq_Balance >/dev/null 2>&1 || :
+    fi
+fi
+
+%preun commands-cn5k6k
+# Guard with $1 = 0 so this only runs on removal, not on upgrade.
+if [ $1 = 0 ]; then
+    %{_sbindir}/opa-arptbl-tuneup stop >/dev/null 2>&1 || :
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl disable opa >/dev/null 2>&1 || :
+    fi
+fi
+
+# Pre-uninstall configuration absorbed from opa-scripts %preun / commands-opa100
+# %preun (opasystemconfig now ships in commands-cn5k6k).
+if [ "$OPA_INSTALL_CALLER" != "0" ]; then
+    if [ "$OPA_UDEV_RULES" != "1" ] && [ "$OPA_UDEV_RULES" != "-1" ]; then
+        /sbin/opasystemconfig --disable Udev_Access >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_LIMITS_CONF" != "1" ] && [ "$OPA_LIMITS_CONF" != "-1" ]; then
+        /sbin/opasystemconfig --disable Memory_Limit >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_IRQBALANCE" != "1" ] && [ "$OPA_IRQBALANCE" != "-1" ]; then
+        /sbin/opasystemconfig --disable Irq_Balance >/dev/null 2>&1 || :
+    fi
+fi
+
+%post commands-opa100
+# Post-install configuration absorbed from opa-scripts %post.
+# Environment variables may be set by the INSTALL script caller:
+#   0 = disable, 1 = enable, -1 = leave as-is (use default)
+# NOTE: Udev_Access/Memory_Limit/Irq_Balance (opasystemconfig) handling moved
+# to %post commands-cn5k6k, since opasystemconfig now ships in commands-cn5k6k.
+if [ "$OPA_INSTALL_CALLER" != "0" ]; then
+    grep -q '^ARPTABLE_TUNING=' /etc/rdma/rdma.conf || \
+        echo 'ARPTABLE_TUNING=' >> /etc/rdma/rdma.conf
+    if [ "$OPA_ARPTABLE_TUNING" = "0" ]; then
+        /sbin/opaautostartconfig --disable ARPTABLE_TUNE >/dev/null 2>&1 || :
+    elif [ "$OPA_ARPTABLE_TUNING" != "-1" ]; then
+        /sbin/opaautostartconfig --enable ARPTABLE_TUNE >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_SRP_LOAD" = "1" ]; then
+        /sbin/opaautostartconfig --enable SRP >/dev/null 2>&1 || :
+    elif [ "$OPA_SRP_LOAD" != "-1" ]; then
+        /sbin/opaautostartconfig --disable SRP >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_SRPT_LOAD" = "1" ]; then
+        /sbin/opaautostartconfig --enable SRPT >/dev/null 2>&1 || :
+    elif [ "$OPA_SRPT_LOAD" != "-1" ]; then
+        /sbin/opaautostartconfig --disable SRPT >/dev/null 2>&1 || :
+    fi
+fi
+
+%preun commands-opa100
+# NOTE: Udev_Access/Memory_Limit/Irq_Balance (opasystemconfig) handling moved
+# to %preun commands-cn5k6k, since opasystemconfig now ships in commands-cn5k6k.
+if [ "$OPA_INSTALL_CALLER" != "0" ]; then
+    if [ "$OPA_ARPTABLE_TUNING" != "1" ] && [ "$OPA_ARPTABLE_TUNING" != "-1" ]; then
+        /sbin/opaautostartconfig --disable ARPTABLE_TUNE >/dev/null 2>&1 || :
+    fi
+    if [ $1 = 0 ]; then
+        sed -i -- '/^ARPTABLE_TUNING=[^ ]*/ d' /etc/rdma/rdma.conf 2>/dev/null || :
+    fi
+    if [ "$OPA_SRP_LOAD" != "1" ] && [ "$OPA_SRP_LOAD" != "-1" ]; then
+        /sbin/opaautostartconfig --disable SRP >/dev/null 2>&1 || :
+    fi
+    if [ "$OPA_SRPT_LOAD" != "1" ] && [ "$OPA_SRPT_LOAD" != "-1" ]; then
+        /sbin/opaautostartconfig --disable SRPT >/dev/null 2>&1 || :
+    fi
+fi
 
 %post libopamgt -p /sbin/ldconfig
 %postun libopamgt -p /sbin/ldconfig
@@ -111,26 +217,6 @@ make -k clean >/dev/null 2>&1 || : # suppress all errors and return codes from t
 %preun libopamgt-devel
 cd /usr/src/opamgt >/dev/null 2>&1
 make -k clean >/dev/null 2>&1 || :
-
-%files basic-tools
-__RPM_BASIC_FILES
-%config(noreplace) %{_sysconfdir}/opa/opamgt_tls.xml
-
-%files fastfabric
-__RPM_FF_FILES
-%{_sysconfdir}/opa/opamon.si.conf
-# Replace opamon.si.conf, as it's a template config file.
-%config(noreplace) %{_sysconfdir}/opa/opafastfabric.conf
-%config(noreplace) %{_sysconfdir}/opa/opamon.conf
-%config(noreplace) %{_sysconfdir}/opa/allhosts
-%config(noreplace) %{_sysconfdir}/opa/chassis
-%config(noreplace) %{_sysconfdir}/opa/esm_chassis
-%config(noreplace) %{_sysconfdir}/opa/hosts
-%config(noreplace) %{_sysconfdir}/opa/ports
-%config(noreplace) %{_sysconfdir}/opa/switches
-%config(noreplace) %{_sysconfdir}/cron.d/opa-cablehealth
-%config(noreplace) /usr/lib/opa/tools/osid_wrapper
-
 
 %files address-resolution
 %{_bindir}/opa_osd_dump
@@ -150,6 +236,8 @@ __RPM_FF_FILES
 %config(noreplace) %{_sysconfdir}/rdma/op_path_rec.conf
 %{_sysconfdir}/rdma/opasadb.xml
 
+__RPM_OPASNAPCONFIG2
+
 %files libopamgt
 /usr/lib/libopamgt.*
 
@@ -157,6 +245,46 @@ __RPM_FF_FILES
 %files libopamgt-devel
 %{_includedir}/opamgt
 /usr/src/opamgt
+
+%files commands-cn5k6k
+__RPM_CN5K6K_FILES
+# opamgt TLS config (used by opainfo, opacapture, and other cn5k6k commands)
+/usr/share/opa/samples/opamgt_tls.xml-sample
+%config(noreplace) %{_sysconfdir}/opa/opamgt_tls.xml
+# opamon config files required by opareport (a cn5k6k command)
+%config(noreplace) %{_sysconfdir}/opa/opamon.conf
+%{_sysconfdir}/opa/opamon.si.conf
+%config(noreplace) %{_sysconfdir}/opa/version_delta
+# version_wrapper: version string for OPA stack; used by cn5k6k commands (e.g. opainfo)
+%config(noreplace) %{_sysconfdir}/opa/version_wrapper
+%config(noreplace) %{_sysconfdir}/sysconfig/opa/hintpolicy_exact_hfi1.sh
+%config(noreplace) %{_sysconfdir}/sysconfig/opa/limits.conf
+%config(noreplace) %{_sysconfdir}/sysconfig/opa/udev.permissions
+%config(noreplace) %{_sysconfdir}/sysconfig/opa/udev.rules
+# opasystemconfig: moved here from commands-opa100 (manages Irq_Balance,
+# Memory_Limit, Udev_Access; not OPA100-specific).
+/sbin/opasystemconfig
+/usr/lib/systemd/system/opa.service
+# osid_wrapper: sourced by opafastfabric.conf.def (FF_PRODUCT), used by opacapture
+%config(noreplace) /usr/lib/opa/tools/osid_wrapper
+# opafastfabric.conf: main FF config sourced by both cn5k6k and opa100 commands; owned here so opa100 inherits via Requires
+%config(noreplace) %{_sysconfdir}/opa/opafastfabric.conf
+# hosts: default HOSTS_FILE target; read by both cn5k6k and opa100 commands; owned here so opa100 inherits via Requires
+%config(noreplace) %{_sysconfdir}/opa/hosts
+# ports: default PORTS_FILE target; read by both cn5k6k and opa100 commands; owned here so opa100 inherits via Requires
+%config(noreplace) %{_sysconfdir}/opa/ports
+/usr/sbin/opa-arptbl-tuneup
+/usr/sbin/opa-init-kernel
+
+%files commands-opa100
+__RPM_OPA100_FILES
+%config(noreplace) %{_sysconfdir}/opa/allhosts
+%config(noreplace) %{_sysconfdir}/opa/chassis
+%config(noreplace) %{_sysconfdir}/opa/esm_chassis
+%config(noreplace) %{_sysconfdir}/opa/switches
+%config(noreplace) %{_sysconfdir}/cron.d/opa-cablehealth
+/sbin/opaconfig
+/sbin/opaautostartconfig
 
 %changelog
 * Mon Feb 26 2018 Jijun Wang <jijun.wang@intel.com> - 10.8.0.0

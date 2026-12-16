@@ -1,303 +1,324 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opalinkanalysis 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
+'\" t
+.\"     Title: opalinkanalysis
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPALINKANALYSIS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opalinkanalysis \- Encapsulates the capabilities for link analysis\&. Additionally, this tool includes cable and fabric topology verification capabilities\&.
+.SH "SYNTAX"
+.HP \w'\fBopalinkanalysis\fR\ 'u
+\fBopalinkanalysis\fR [\-U] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-T\ \fItopology_input\fR] [\-X\ \fIsnapshot_input\fR] [\-x\ \fIsnapshot_suffix\fR] [\-c\ \fIfile\fR] reports...
+.SH "DESCRIPTION"
+.PP
+The
 opalinkanalysis
-
-
+tool is built on top of
+opareport
+(and its analysis capabilities) and accepts the same syntax for input topology and snapshot files\&.
 .PP
-
-\fB(Switch)\fR
-Encapsulates the capabilities for link analysis. Additionally, this tool includes cable and fabric topology verification capabilities. This tool is built on top of opareport (and its analysis capabilities), and accepts the same syntax for input topology and snapshot files.
+In addition to being able to run assorted
+opareport
+link analysis reports, and generate human\-readable output, this tool additionally analyzes the results and appends a concise summary of issues found to the
+FF_RESULT_DIR/punchlist\&.csv
+file\&.
+.SH "OPTIONS"
 .PP
-In addition to being able to run assorted opareport link analysis reports, and generate human-readable output, this tool additionally analyzes the results and appends a concise summary of issues found to the FF\(ulRESULT\(ulDIR/punchlist.csv file.
-.SH Syntax
-opalinkanalysis [-U] [-t  \fIportsfile\fR] [-p  \fIports\fR]  [-T  \fItopology\(ulinput\fR]
-.br
-
-[-X  \fIsnapshot\(ulinput\fR] [-x  \fIsnapshot\(ulsuffix\fR] [-c  \fIfile\fR] reports ...
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--U
-
-Omits unexpected devices and links in punchlist file from verify reports.
-
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabric(s) for analysis. Default is /etc/opa/ports.
-
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics for analysis.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-U
+.RS 4
+Omits unexpected devices and links in
+punchlist
+file from verify reports\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-0:y
-Port \fIy\fR within system.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
-.RE
-
-.TP 10
--T \fItopology\(ulinput\fR
-
-Specifies the name of a topology input file to use. Any  %P markers in this filename are replaced with the hfi:port being operated on (such as 0:0 or 1:2). Default is /etc/opa/topology.%P.xml. If NONE is specified, does not use any topology\(ulinput files. See
-\fIopareport\fR
-for more information on topology\(ulinput files.
-
-.TP 10
--X \fIsnapshot\(ulinput\fR
-
-Performs analysis using data in  \fIsnapshot\(ulinput\fR.  \fIsnapshot\(ulinput\fR must have been generated via a previous opareport -o snapshot run. If an errors report is specified, snapshot must have been generated with the opareport -s option. When this option is used, only one port may be specified to select a topology\(ulinput file (unless -T specified). When this option is used, clearerrors and clearhwerrors reports are not permitted.
-
-.TP 10
--x \fIsnapshot\(ulsuffix\fR
-
-Creates a snapshot file per selected port. The files are created in FF\(ulRESULT\(ulDIR with names of the form: snapshotSUFFIX. \fIHFI:PORT\fR.xml.
-
-.TP 10
--c \fIfile\fR
-
-Specifies the error thresholds configuration file. The default is /etc/opa/opamon.si.conf.
-
-.TP 10
-\fIreports\fR
-
-Supports the following reports:
-.RS
-.TP 10
-
-.sp
-errors
-Specifies link error analysis.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-slowlinks
-Specifies links running slower than expected.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-misconfiglinks
-Specifies links configured to run slower than supported.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-misconnlinks
-Specifies links connected with mismatched speed potential.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-all
-Includes all reports above. (errors, slowlinks, misconfiglinks, and misconnlinks)
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifylinks
-Verifies links against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyextlinks
-Verifies links against topology input. Limits analysis to links external to systems.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyfilinks
-Verifies links against topology input. Limits analysis to FI links.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyislinks
-Verifies links against topology input. Limits analysis to inter-switch links.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyextislinks
-Verifies links against topology input. Limits analysis to inter-switch links external to systems.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyfis
-Verifies FIs against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifysws
-Verifies switches against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifynodes
-Verifies FIs and switches against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifysms
-Verifies SMs against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-verifyall
-Verifies links, FIs, switches, and SMs against topology input.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-clearerrors
-Clears error counters, uses PM if available.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-clearhwerrors
-Clears hardware error counters, bypasses PM.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-clear
-Includes clearerrors and clearhwerrors.
-
-.RE
-
-
 .PP
-A punchlist of bad links is also appended to the file: FF\(ulRESULT\(ulDIR/punchlist.csv
-.SH Examples
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
+.RE
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.PP
+\-T \fItopology_input\fR
+.RS 4
+Specifies the name of a topology input file to use\&. Any
+%P
+markers in this filename are replaced with the
+hfi:port
+being operated on (such as 0:0 or 1:2)\&. Default is
+/etc/opa/topology\&.%P\&.xml\&. If
+NONE
+is specified, does not use any
+topology_input
+files\&. See
+opareport
+for more information on
+topology_input
+files\&.opareport
+.RE
+.PP
+\-X \fIsnapshot_input\fR
+.RS 4
+Performs analysis using data in
+\fIsnapshot_input\fR\&.
+\fIsnapshot_input\fR
+must have been generated via a previous
+opareport \-o snapshot
+run\&. If an errors report is specified, snapshot must have been generated with the
+opareport \-s
+option\&. When this option is used, only one port may be specified to select a
+topology_input
+file (unless
+\-T
+specified)\&. When this option is used,
+clearerrors
+and
+clearhwerrors
+reports are not permitted\&.
+.RE
+.PP
+\-x \fIsnapshot_suffix\fR
+.RS 4
+Creates a snapshot file per selected port\&. The files are created in
+FF_RESULT_DIR
+with names of the form:
+snapshotSUFFIX\&.\fIHFI:PORT\fR\&.xml\&.
+.RE
+.PP
+\-c \fIfile\fR
+.RS 4
+Specifies the error thresholds configuration file\&. The default is
+/etc/opa/opamon\&.si\&.conf\&.
+.RE
+.PP
+\fIreports\fR
+.RS 4
+Supports the following reports:
+.PP
+errors
+.RS 4
+Specifies link error analysis\&.
+.RE
+.PP
+slowlinks
+.RS 4
+Specifies links running slower than expected\&.
+.RE
+.PP
+misconfiglinks
+.RS 4
+Specifies links configured to run slower than supported\&.
+.RE
+.PP
+misconnlinks
+.RS 4
+Specifies links connected with mismatched speed potential\&.
+.RE
+.PP
+all
+.RS 4
+Includes all reports above (errors,
+slowlinks,
+misconfiglinks, and
+misconnlinks)\&.
+.RE
+.PP
+verifylinks
+.RS 4
+Verifies links against topology input\&.
+.RE
+.PP
+verifyextlinks
+.RS 4
+Verifies links against topology input\&. Limits analysis to links external to systems\&.
+.RE
+.PP
+verifyfilinks
+.RS 4
+Verifies links against topology input\&. Limits analysis to Fabric Interface (FI) links\&.
+.RE
+.PP
+verifyislinks
+.RS 4
+Verifies links against topology input\&. Limits analysis to inter\-switch links\&.
+.RE
+.PP
+verifyextislinks
+.RS 4
+Verifies links against topology input\&. Limits analysis to inter\-switch links external to systems\&.
+.RE
+.PP
+verifyfis
+.RS 4
+Verifies FIs against topology input\&.
+.RE
+.PP
+verifysws
+.RS 4
+Verifies switches against topology input\&.
+.RE
+.PP
+verifynodes
+.RS 4
+Verifies FIs and switches against topology input\&.
+.RE
+.PP
+verifysms
+.RS 4
+Verifies
+SMs against topology input\&.
+.RE
+.PP
+verifyall
+.RS 4
+Verifies links, FIs, switches, and
+SMs against topology input\&.
+.RE
+.PP
+clearerrors
+.RS 4
+Clears error counters, uses
+PM
+if available\&.
+.RE
+.PP
+clearhwerrors
+.RS 4
+Clears hardware error counters, bypasses
+PM\&.
+.RE
+.PP
+clear
+.RS 4
+Includes
+clearerrors
+and
+clearhwerrors\&.
+.RE
+.RE
+.PP
+A punchlist of bad links is also appended to the file:
+FF_RESULT_DIR/punchlist\&.csv
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 opalinkanalysis errors
-.br
-
-opalinkanalysis errors clearerrors
-.br
-
-opalinkanalysis -p \[aq]1:1 1:2 2:1 2:2\[aq]
-.SH Environment Variables
-
+opalinkanalysis errors clearerrors 
+opalinkanalysis \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-
-.TP 10
-\fBFF\(ulTOPOLOGY\(ulFILE\fR
-
-File containing \fItopology\(ulinput\fR, used in absence of -T.
+.PP
+PORTS
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+PORTS_FILE
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+FF_TOPOLOGY_FILE
+.RS 4
+File containing
+\fItopology_input\fR, used in absence of
+\-T\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

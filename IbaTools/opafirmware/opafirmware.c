@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -128,8 +129,8 @@ int cmpBufferSize;
 int appBufferSize;
 
 /*
- * the follwing set of functions is borrowed from icsImageUtil
- * in devtools (some of have been modifed slightly)
+ * the following set of functions is borrowed from icsImageUtil
+ * in devtools (some of have been modified slightly)
  */
 
 #define ERR_OK							0
@@ -611,10 +612,14 @@ void Usage_full(void)
 	fprintf(stderr, "Usage: opafirmware [--help] [--showVersion|--showType firmwareFile]\n");
 	fprintf(stderr, "    --help - full help text\n");
 	fprintf(stderr, "\n");
+	fprintf(stderr, "    --showVersion  - Specifies the version of the firmware file.\n");
+	fprintf(stderr, "    --showType     - Specifies the type of firmware file.\n");
+	fprintf(stderr, "    firmwareFile   - Specifies the firmware filename (positional argument).\n");
+	fprintf(stderr, "\n");
 	fprintf(stderr, "Examples:\n");
-	fprintf(stderr, "  --showVersion STL1.q7.10.0.0.0.spkg\n");
+	fprintf(stderr, "  opafirmware --showVersion STL1.q7.10.0.0.0.spkg\n");
 	fprintf(stderr, "      10.0.0.0\n");
-	fprintf(stderr, "  --showType STL1.q7.10.0.0.0.spkg\n");
+	fprintf(stderr, "  opafirmware --showType STL1.q7.10.0.0.0.spkg\n");
 	fprintf(stderr, "      Omni_Path_Switch_Products.q7\n");
 
 	exit(0);

@@ -1,94 +1,145 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opacapture 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opacapture
-
-
+'\" t
+.\"     Title: opacapture
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPACAPTURE" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opacapture \- Captures critical system information into a zipped tar file\&.
+.SH "SYNTAX"
+.HP \w'\fBopacapture\fR\ 'u
+\fBopacapture\fR [\-d\ \fIdetail\fR] \fIoutput_tgz_file\fR
+.SH "DESCRIPTION"
 .PP
-
-\fB(Host)\fR
-Captures critical system information into a zipped tar file. The resulting tar file should be sent to Customer Support along with any Intel(R) Omni-Path Fabric problem report regarding this system.
-.PP
-
-.B NOTE:
-The resulting host capture file can require significant amounts of space on the host. The actual size varies, but sizes can be multiple megabytes. Intel recommends ensuring that adequate disk space is available on the host system.
-
-
-.SH Syntax
-opacapture [-d  \fIdetail\fR]  \fIoutput\(ultgz\(ulfile\fR
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--d \fIdetail\fR
-
-Captures level of detail:
-.RS
-.TP 10
-
+The resulting tar file should be sent to Customer Support along with any
+Omni\-Path
+Fabric problem report regarding this system\&.
+.if n \{\
 .sp
-1 (Local)
-Obtains local information from host. This is the default if no options are entered.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-2 (Fabric)
-In addition to \fILocal\fR, also obtains basic fabric information by queries to the SM and fabric error analysis using \fBopareport\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-3 (Fabric+FDB)
-In addition to \fIFabric\fR, also obtains the Forwarding Database (FDB), which includes the switch forwarding tables from the SM and the server multicast membership.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-4 (Analysis)
-In addition to \fIFabric+FDB\fR, also obtains opaallanalysis results. If opaallanalysis has not yet been run, it is run as part of the capture.
-
-.RE
-
-
-.TP 10
-.BR
-
-.PP
-
-.B NOTE:
-Detail levels 2 - 4 can be used when fabric operational problems occur. If the problem is node-specific, detail level 1 should be sufficient. Detail levels 2 - 4 require an operational Fabric Manager. Typically your support representative requests a given detail level. If a given detail level takes excessively long or fails to be gathered, try a lower detail level.
-
-.PP
-For detail levels 2 - 4, the additional information is only available on a node with Intel(R) Omni-Path Fabric Suite FastFabric Toolset installed. The information is gathered for every fabric specified in the /etc/opa/ports file.
-
-.TP 10
-\fIoutput\(ultgz\(ulfile\fR
-
-Specifies the name of a file to be created by opacapture. The file name specified is overwritten if it already exists. Intel recommends using the .tgz suffix in the file name supplied. If the filename given does not have a .tgz suffix, the .tgz suffix is added.
-
-.SH Examples
-opacapture mycapture.tgz
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-
-opacapture -d 3 030127capture.tgz
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.PP
+The resulting host capture file can require significant amounts of space on the host\&. The actual size varies, but sizes can be multiple megabytes\&.
+Cornelis
+recommends ensuring that adequate disk space is available on the host system\&.
+.sp .5v
+.RE
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-d \fIdetail\fR
+.RS 4
+Captures level of detail:
+.PP
+1 (Local)
+.RS 4
+Obtains local information from host\&. This is the default if no options are entered\&.
+.RE
+.PP
+2 (Fabric)
+.RS 4
+In addition to
+Local, also obtains basic fabric information by queries to the
+SM
+and fabric error analysis using \&.
+.RE
+.PP
+3 (Fabric+FDB)
+.RS 4
+In addition to
+Fabric, also obtains the Forwarding Database (FDB), which includes the switch forwarding tables from the
+SM
+and the server multicast membership\&.
+.RE
+.sp
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+Detail levels 2 \(en
+3
+can be used when fabric operational problems occur\&. If the problem is node\-specific, detail level 1 should be sufficient\&. Detail levels 2 \(en 4 require an operational
+Fabric Manager\&. Typically your support representative requests a given detail level\&. If a given detail level takes excessively long or fails to be gathered, try a lower detail level\&.
+.sp
+For detail levels 2 \(en
+3, the additional information is only available on a node with the
+Omni\-Path
+Fabric Toolset installed\&. The information is gathered for every fabric specified in the
+/etc/opa/ports
+file\&.
+.sp .5v
+.RE
+.RE
+.PP
+\fIoutput_tgz_file\fR
+.RS 4
+Specifies the name of a file to be created by
+opacapture\&. The file name specified is overwritten if it already exists\&.
+Cornelis
+recommends using the
+\&.tgz
+suffix in the file name supplied\&. If the filename given does not have a
+\&.tgz
+suffix, the
+\&.tgz
+suffix is added\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opacapture mycapture\&.tgz
+opacapture \-d 3 030127capture\&.tgz
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

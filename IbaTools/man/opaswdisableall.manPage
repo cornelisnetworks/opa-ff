@@ -1,101 +1,142 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaswdisableall 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaswdisableall
-
-
+'\" t
+.\"     Title: opaswdisableall
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPASWDISABLEALL" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaswdisableall \- \fB(OPA100 only) \fRDisables all unused switch ports\&.
+.SH "SYNTAX"
+.HP \w'\fBopaswdisableall\fR\ 'u
+\fBopaswdisableall\fR [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-F\ \fIfocus\fR]
+.SH "OPTIONS"
 .PP
-
-\fB(Linux)\fR
-Disables all unused switch ports.
-.SH Syntax
-opaswdisableall [-t  \fIportsfile\fR] [-p  \fIports\fR] [-F  \fIfocus\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabrics when clearing counters.
-.br
-Default is /etc/opa/ports file.
-
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics for counter clear.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with list of local
+SuperNIC
+ports used to access fabrics when clearing counters\&. Default is
+/etc/opa/ports
+file\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for the operation\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
+.RE
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
+.RE
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
+.RE
+.RE
+.PP
+\-F \fIfocus\fR
+.RS 4
+Specifies an
+opareport\-style focus argument to limit the scope of operation\&.
+.RE
+.SH "EXAMPLE"
 .sp
-0:y
-Port \fIy\fR within system.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
-.RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
-.RE
-
-.TP 10
--F \fIfocus\fR
-
-Specifies the an opareport -style focus argument to limit the scope of operation.
-
-.SH Examples
+.if n \{\
+.RS 4
+.\}
+.nf
 opaswdisableall
-.br
-
-opaswdisableall -p \[aq]1:1 1:2 2:1 2:2\[aq]
-.SH Environment Variables
-
+opaswdisableall \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
+.PP
+\fIPORTS\fR
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIPORTS_FILE\fR
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,66 +1,72 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opahfirev 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opahfirev
-
-
+'\" t
+.\"     Title: opahfirev
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAHFIREV" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opahfirev \- Scans the system and reports hardware and firmware information about all the SuperNICs in the system\&.
+.SH "SYNTAX"
+.HP \w'\fBopahfirev\fR\ 'u
+\fBopahfirev\fR
+.SH "OPTIONS"
 .PP
-
-\fB(Linux)\fR
-Scans the system and reports hardware and firmware information about all the HFIs in the system.
-.SH Syntax
-opahfirev
-.SH Options
-
-.TP 10
 no option
-
-Returns information about all of the HFIs in the system.
-
-.TP 10
---help
-
-Produces full help text.
-
-.SH Example
+.RS 4
+Returns information about all of the
+SuperNICs in the node\&.
+.RE
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 # opahfirev
-.br
-
 ######################
-.br
-
-phsmpriv07.ph.intel.com  - HFI 0000:81:00.0
-.br
-
-HFI:   hfi1\(ul0
-.br
-
-Board: ChipABI 3.0, ChipRev 7.17, SW Compat 3
-.br
-
+phsmpriv07\&.ph\&.cornelis\&.com  \- HFI 0000:81:00\&.0
+HFI:   hfi1_0
+Board: ChipABI 3\&.0, ChipRev 7\&.17, SW Compat 3
 SN:    0x0063be82
-.br
-
-Location:Discrete Socket:1 PCISlot:00 NUMANode:1 HFI0
-.br
-
+Location:Discrete  Socket:1 PCISlot:00 NUMANode:1  HFI0
 Bus:   Speed 8GT/s, Width x16
-.br
-
 GUID:  0011:7501:0163:be82
-.br
-
 SiRev: B1 (11)
-.br
-
-TMM:   10.4.0.0.146
-.br
 
 ######################
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

@@ -1,138 +1,189 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opascpall 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opascpall
-
-
+'\" t
+.\"     Title: opascpall
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPASCPALL" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opascpall \- \fB(OPA100 only) \fRCopies files or directories from the current system to multiple hosts in the fabric\&.
+.SH "SYNTAX"
+.HP \w'\fBopascpall\fR\ 'u
+\fBopascpall\fR [\-p] [\-r] [\-f\ \fIhostfile\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-u\ \fIuser\fR] \fIsource_file\fR... \fIdest_file\fR
+.HP \w'\fBopascpall\fR\ 'u
+\fBopascpall\fR [\-t] [\-p] [\-f\ \fIhostfile\fR] [\-h\ \*(Aq\fIhosts\fR\*(Aq] [\-u\ \fIuser\fR] \fIsource_dir\fR \fIdest_dir\fR
+.SH "DESCRIPTION"
 .PP
-
-\fB(Linux)\fR
-Copies files or directories from the current system to multiple hosts in the fabric. When copying large directory trees, use the -t option to improve performance. This option tars and compresses the tree, transfers the resulting compressed tarball to each node, and untars it on each node.
+When copying large directory trees, use the
+\-t
+option to improve performance\&. This option tars and compresses the tree, transfers the resulting compressed tarball to each node, and untars it on each node\&.
 .PP
-Use this tool for copying data files, operating system files, or applications to all the hosts (or a subset of hosts) within the fabric.
+Use this tool for copying data files, operating system files, or applications to all the hosts (or a subset of hosts) within the fabric\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+This tool can only copy from this system to a group of systems in the cluster\&. To copy from hosts in the cluster to this host, use
+opauploadall\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+user@
+style syntax cannot be used when specifying filenames\&.
+.RE
+.sp .5v
+.RE
+.SH "OPTIONS"
 .PP
-
-.B NOTE:
-
-.IP \(bu
-This tool can only copy from this system to a group of systems in the cluster. To copy from hosts in the cluster to this host, use opauploadall.
-.IP \(bu
-user@ style syntax cannot be used when specifying filenames.
-
-.SH Syntax
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
 .PP
-
-.br
-opascpall [-p] [-r] [-f  \fIhostfile\fR] [-h \[aq]\fIhosts\fR\[aq]] [-u  \fIuser\fR]
-.br
-source\(ulfile ... dest\(ulfile
-
-.br
-
+\-p
+.RS 4
+Performs copy in parallel on all hosts\&.
+.RE
 .PP
-
-.br
-opascpall [-t] [-p] [-f  \fIhostfile\fR] [-h \[aq]\fIhosts\fR\[aq]] [-u  \fIuser\fR]
-.br
-[ \fIsource\(uldir\fR [ \fIdest\(uldir\fR]]
-
-.br
-
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--p
-
-Performs copy in parallel on all hosts.
-.TP 10
--r
-
-Performs recursive copy of directories.
-.TP 10
--t
-
-Performs optimized recursive copy of directories using tar. \fIdest\(uldir\fR is optional. If \fIdest\(uldir\fR is not specified, it defaults to the current directory name. If both \fIsource\(uldir\fR and \fIdest\(uldir\fR are omitted, they both default to the current directory name.
-
-.TP 10
--h \fIhosts\fR
-
-Specifies the list of hosts to copy to.
-.TP 10
--f \fIhostfile\fR
-
-Specifies the file with hosts in cluster. Default is /etc/opa/hosts file.
-.TP 10
--u \fIuser\fR
-
-Specifies the user to perform copy to. Default is current user code.
-.TP 10
-\fIsource\(ulfile\fR
-
-Specifies the a file or list of source files to copy.
-
-.TP 10
-\fIsource\(uldir\fR
-
-Specifies the name of the source directory to copy. If omitted. is used.
-
-.TP 10
-\fIdest\(ulfile\fR or \fIdest\(uldir\fR
-
-Specifies the name of the destination file or directory to copy to. If more than one source file, this must be a directory. If omitted current directory name is used.
-
-.SH Example
+\-r
+.RS 4
+Performs recursive copy of directories\&.
+.RE
+.PP
+\-t
+.RS 4
+Performs optimized recursive copy of directories using tar\&.
+\fIdest_dir\fR
+is optional\&. If
+\fIdest_dir\fR
+is not specified, it defaults to the current directory name\&. If both
+\fIsource_dir\fR
+and
+\fIdest_dir\fR
+are omitted, they both default to the current directory name\&.
+.RE
+.PP
+\-h \*(Aq\fIhosts\fR\*(Aq
+.RS 4
+Specifies the list of hosts to copy to\&.
+.RE
+.PP
+\-f \fIhostfile\fR
+.RS 4
+Specifies the file with hosts in cluster\&. Default is
+/etc/opa/hosts
+file\&.
+.RE
+.PP
+\-u \fIuser\fR
+.RS 4
+Specifies the user to perform copy to\&. Default is current user code\&.
+.RE
+.PP
+\fIsource_file\fR
+.RS 4
+Specifies the file or list of source files to copy\&.
+.RE
+.PP
+\fIsource_dir\fR
+.RS 4
+Specifies the name of the source directory to copy\&. If omitted, "\&." is used\&.
+.RE
+.PP
+\fIdest_file\fR or \fIdest_dir\fR
+.RS 4
+Specifies the name of the destination file or directory to copy to\&. If more than one source file, this must be a directory\&. If omitted, the current directory name is used\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 # efficiently copy an entire directory tree
-.br
-
-opascpall -t -p /usr/src/opa/mpi\(ulapps /usr/src/opa/mpi\(ulapps
-.br
-
-
-.br
-
+opascpall \-t \-p /usr/src/opa/mpi_apps /usr/src/opa/mpi_apps 
 # copy a group of files
-.br
-
-opascpall a b c /root/tools/
-.br
-
-
-.br
-
+opascpall a b c /root/tools/ 
 # copy to an explitly specified set of hosts
-.br
-
-opascpall -h \[aq]arwen elrond\[aq] a b c /root/tools
-.br
-
-HOSTS=\[aq]arwen elrond\[aq] opascpall a b c /root/tools
-.SH Environment Variables
-
+opascpall \-h \*(Aqarwen elrond\*(Aq a b c /root/tools
+HOSTS=\*(Aqarwen elrond\*(Aq opascpall a b c /root/tools
+opascpall MPI\-PMB /root/MPI\-PMB
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBHOSTS\fR
-
-List of hosts; used if -h option not supplied.
-
-.TP 10
-\fBHOSTS\(ulFILE\fR
-
-File containing list of hosts; used in absence of -f and -h.
-
-.TP 10
-\fBFF\(ulMAX\(ulPARALLEL\fR
-
-When the -p option is used, maximum concurrent operations are performed.
+.PP
+\fIHOSTS\fR
+.RS 4
+List of hosts; used if
+\-h
+option not supplied\&.
+.RE
+.PP
+\fIHOSTS_FILE\fR
+.RS 4
+File containing the list of hosts, used in absence of
+\-f
+and
+\-h\&.
+.RE
+.PP
+\fIFF_MAX_PARALLEL\fR
+.RS 4
+When the
+\-p
+option is used, maximum concurrent operations are performed\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

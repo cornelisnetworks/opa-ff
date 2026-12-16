@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -31,6 +32,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "stl_mad_priv.h"
 #include "stl_helper.h"
 #include <opamgt_priv.h>
+#include <opamgt_sa_priv.h>
 #include "opasmaquery.h"
 
 #define MSG_SMP_SEND_RECV_FAILURE	"failed SMP Send or Receive"
@@ -356,8 +358,33 @@ static FSTATUS perform_stl_sma_query(uint16 attrid, uint32 attrmod, argrec *args
 	}
 
 	if (FSUCCESS == status && smp->common.u.DR.s.Status != MAD_STATUS_SUCCESS) {
-		fprintf(stderr, "MAD returned with Bad Status: %s\n",
-						iba_mad_status_msg2(smp->common.u.DR.s.Status));
+		switch (attrid) {
+		case STL_MCLASS_ATTRIB_ID_PORT_INFO_EXTENSION:
+		// IBTA Annex A18 Virtualization: treat "attribute not supported"
+		// (e.g. querying a VPort index that doesn't exist, or a port that
+		// has virtualization disabled/unsupported) the same as
+		// PORT_INFO_EXTENSION above -- report FUNAVAILABLE rather than a
+		// hard error, so the caller can degrade gracefully.
+		case STL_MCLASS_ATTRIB_ID_VIRTUALIZATION_INFO:
+		case STL_MCLASS_ATTRIB_ID_VNODE_INFO:
+		case STL_MCLASS_ATTRIB_ID_VNODE_DESCRIPTION:
+		case STL_MCLASS_ATTRIB_ID_VPORT_INFO:
+		case STL_MCLASS_ATTRIB_ID_VPORT_GUID_INFO:
+		case STL_MCLASS_ATTRIB_ID_VPORT_PARTITION_TABLE:
+		case STL_MCLASS_ATTRIB_ID_VPORT_STATE:
+			// Attribute not supported by the port. The error might be reported later.
+			if (smp->common.u.DR.s.Status == MAD_STATUS_INVALID_ATTRIB ||
+				smp->common.u.DR.s.Status == MAD_STATUS_UNSUPPORTED_METHOD_ATTRIB)
+				return FUNAVAILABLE;
+			break;
+
+		default:
+			// Attribute supported by the port.  The failure occurred for
+			// some other reason.  Report the error.
+			fprintf(stderr, "MAD returned with Bad Status: %s\n",
+							iba_mad_status_msg2(smp->common.u.DR.s.Status));
+			break;
+		}
 		return FERROR;
 	}
 	return status;
@@ -688,17 +715,23 @@ static boolean get_port_info(argrec *args, uint8_t *mad, size_t mad_len, boolean
 {
 	FSTATUS status;
 	STL_SMP *smp = (STL_SMP *)mad;
-    STL_PORT_INFO *pPortInfo;
+	STL_PORT_INFO *pPortInfo;
+	STL_PORT_INFO_EXTENSION *pPortInfoExt = NULL;
 	STL_NODE_INFO *pNodeInfo;
+	STL_SMP smp2;
+	STL_SMP *smpExt = &smp2; 
 	uint32_t amod = 0x01000000;
 	int i;
 	uint16_t firstPort = 0;
+	uint8_t nodeType;
 
 	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)) {
 		fprintf(stderr, "%s failed: unable to get_node_info\n", __func__);
 		return FALSE;
 	}
 	pNodeInfo = (STL_NODE_INFO*)stl_get_smp_data(smp);
+	// The NodeInfo lives in the SMP buffer that the PortInfo query reuses.
+	nodeType = pNodeInfo->NodeType;
 
 	if (args->mflag) {
 		if (pNodeInfo->NodeType == STL_NODE_SW) {
@@ -731,6 +764,53 @@ static boolean get_port_info(argrec *args, uint8_t *mad, size_t mad_len, boolean
 	}
 
     pPortInfo = (STL_PORT_INFO *)stl_get_smp_data(smp);
+
+	DBGPRINT("---->get_port_info_ext\n");
+	DBGPRINT("->dlid=0x%08x slid=0x%08x dport=%d,%d drpaths=%d\n",
+				args->dlid,args->slid,args->dport,args->mcount,args->drpaths);
+
+	// Get PortInfoExtension using attrmod
+	status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_PORT_INFO_EXTENSION,
+		amod, args, smpExt, sizeof(*pPortInfoExt), NULL, 0);
+
+	// If PortInfoExtension is not supported by the port, still display PortInfo.
+	if (status == FSUCCESS) {
+    	pPortInfoExt = (STL_PORT_INFO_EXTENSION *)stl_get_smp_data(smpExt);
+	} else {
+		if (g_verbose || status != FUNAVAILABLE) {
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+
+			// PortInfoExtension is supported by the port. The failure occurred for
+			// some other reason.
+			if (status != FUNAVAILABLE)
+				return FALSE;
+		}
+	}
+
+	// Display PortInfo and PortInfoExtension
+	if (pPortInfoExt) {
+		for (i = 0; i < ((amod>>24)&0xFF); i++) {
+			BSWAP_STL_PORT_INFO(pPortInfo);
+			BSWAP_STL_PORT_INFO_EXTENSION(pPortInfoExt);
+			if (print) {
+				PrintFunc(&g_dest, "%*sPort %u Info\n", 0, "", firstPort + i);
+				PrintStlPortInfo(&g_dest, 3, pPortInfo, 0 /*portGuid*/, args->printLineByLine);
+				if (nodeType == STL_NODE_FI) {
+					// For an HFI only VirtualLIDSubfields apply; TelemSrcSel
+					// and PortSubdivision are switch features.
+					PrintStlPortInfoExtVirtualLID(&g_dest, 3, pPortInfo, pPortInfoExt, args->printLineByLine);
+				} else {
+					PrintStlPortInfoExt(&g_dest, 3, pPortInfo, pPortInfoExt, args->printLineByLine);
+				}
+			}
+			pPortInfo = (STL_PORT_INFO *)((size_t)(pPortInfo) + ROUNDUPP2(sizeof(STL_PORT_INFO), 8));
+			pPortInfoExt = (STL_PORT_INFO_EXTENSION *)((size_t)(pPortInfoExt) + ROUNDUPP2(sizeof(STL_PORT_INFO_EXTENSION), 8));
+		}
+
+		return TRUE;
+	}
+
+	// Display PortInfo
 	for (i = 0; i < ((amod>>24)&0xFF); i++) {
 		BSWAP_STL_PORT_INFO(pPortInfo);
 		if (print) {
@@ -984,6 +1064,16 @@ static boolean get_scsc_map(argrec *args, uint8_t *mad, size_t mad_len, boolean 
 		return FALSE;
 	}
 
+	{
+		// Check if in hierarchical routing mode & extended table supported
+		if (!get_sw_info(args,(uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		STL_SWITCH_INFO *pSwitchInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+
+		extended = ((pSwitchInfo->RoutingMode.Enabled & STL_ROUTE_HIERARCHICAL) &&
+					pSwitchInfo->CapabilityMask.s.IsExtendedSCSCSupported) ? 1 : 0;
+	}
 
 	uint8 firstPort = 1;
 	if (args->mflag && !args->mflag2) {
@@ -1194,6 +1284,98 @@ static boolean get_scvlr_map(argrec *args, uint8_t *mad, size_t mad_len, boolean
 	return (rc);
 } //get_scvlr_map
 
+static boolean get_sitscvlt_map(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status = FSUCCESS;
+	STL_SMP *smp = (STL_SMP *)mad;
+	NODE_TYPE nodetype;
+	uint8 maxPort;
+	uint8 inport, startInPort, endInPort;
+	uint8 outport, startOutPort, endOutPort;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+
+	DBGPRINT("---->get_sitscvlt_map\n");
+
+	{
+		STL_NODE_INFO *pNodeInfo;
+		if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+		nodetype = pNodeInfo->NodeType;
+		maxPort = pNodeInfo->NumPorts;
+	}
+	if (nodetype != STL_NODE_SW) {
+		fprintf(stderr, "get_sitscvlt_map failed: node is not a switch\n");
+		return FALSE;
+	}
+
+	uint8 firstPort = 1;
+	if (args->mflag && !args->mflag2) {
+		// Get the set of tables for [inport, *]
+		if (args->dport > maxPort || args->dport < firstPort) {
+			fprintf(stderr, "get_sitscvlt_map failed: specified port %u invalid must be %u - %u for this SW\n",
+				args->dport, firstPort, maxPort);
+			return FALSE;
+		}
+		startInPort = endInPort = args->dport;
+		startOutPort = firstPort;
+		endOutPort = maxPort;
+	} else if (args->mflag2) {
+		// Get the set of tables for the single pair [inport, outport]
+		if (args->inport > maxPort || args->inport < firstPort) {
+			fprintf(stderr, "get_sitscvlt_map failed: specified port %u invalid must be %u - %u for this SW\n",
+				args->inport, firstPort, maxPort);
+			return FALSE;
+		}
+		if (args->outport > maxPort || args->outport < firstPort) {
+			fprintf(stderr, "get_sitscvlt_map failed: specified port %u invalid must be %u - %u for this SW\n",
+				args->outport, firstPort, maxPort);
+			return FALSE;
+		}
+		startInPort = endInPort = args->inport;
+		startOutPort = endOutPort = args->outport;
+	} else {
+		// Get the tables for all possible pairs of ports.
+		startInPort=startOutPort = firstPort;
+		endInPort = endOutPort = maxPort;
+	}
+
+	for (inport = startInPort; inport <= endInPort; inport++) {
+		/**
+		* Technically we could fit 4 more blocks (ports) in a LID
+		* routed SMP.  But it is not worth it in this tool.
+		*/
+		for (outport = startOutPort; outport <= endOutPort; outport++) {
+			STL_SIT_SCVLTMAP *pSitSCVLtMap;
+			uint16_t numBlocks = 1;
+			uint32_t attrmod = 0;
+
+			attrmod = (numBlocks << 24) | (inport << 8) | outport;
+
+			status = perform_stl_sma_query (STL_MCLASS_ATTRIB_ID_SIT_SC_VLT_MAPPING_TABLE,
+				attrmod, args, smp, sizeof(*pSitSCVLtMap)*numBlocks, NULL, 0);
+			pSitSCVLtMap = (STL_SIT_SCVLTMAP *)stl_get_smp_data(smp);
+			BSWAP_STL_SIT_SCVLTMAP(pSitSCVLtMap);
+			if (status != FSUCCESS)
+				goto done;
+			if (print || g_verbose)
+				PrintStlSitSCVLtMapSmp(&g_dest, 0 /* indent */, smp, nodetype,
+					(inport==startInPort && outport==startOutPort), args->printLineByLine);
+		}
+	}
+done:
+	if (status != FSUCCESS) {
+		fprintf(stderr, "get_sitscvlt_map failed: error obtaining sitscvlt\n");
+		return FALSE;
+	} else  {
+		return TRUE;
+	}
+} // get_sitscvlt_map
+
 static boolean print_vlarb_element(argrec *args, STL_SMP *smp, uint8_t startPort,
 					uint8_t endPort, uint8_t section,
 					uint8_t nodeType)
@@ -1322,6 +1504,159 @@ static boolean get_vlarb(argrec *args, uint8_t *mad, size_t mad_len, boolean pri
 	return TRUE;
 } //get_vlarb
 
+static boolean print_bwarb_element(argrec *args, STL_SMP *smp, uint8_t startPort,
+					uint8_t endPort, uint8_t section,
+					uint8_t nodeType, int internal)
+{
+	int indent = 0;
+	uint16_t port;
+	FSTATUS status;
+	STL_PORTMASK portMask[4] = {0};
+	int p;
+	uint8_t numPorts = 1;
+	uint32_t attrmod = 0;
+
+	if (internal) {
+		// Get internal port
+		attrmod = (1 << 24) | (section << 16) | (1 << 9);
+		status = perform_stl_sma_query (STL_MCLASS_ATTRIB_ID_BW_ARBITRATION,
+			attrmod, args, smp, STL_PORT_SELECTMASK_SIZE+sizeof(STL_BW_ARB_TABLE)*numPorts,
+			(uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE);
+		if (status != FSUCCESS) {
+			fprintf(stderr, "%s: %s: %s\n", "get_bwarb", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+
+		PrintStlBwArbTableSmp(&g_dest, indent, smp, nodeType, args->printLineByLine);
+	}
+
+	for (port=startPort; port <= endPort; port += STL_NUM_BWARB_PORTS_PER_DRSMP) {
+
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		numPorts = MIN(STL_NUM_BWARB_PORTS_PER_DRSMP, endPort - port + 1);
+
+		for (p=port; p<port+numPorts; p++)
+			StlAddPortToPortMask(portMask, p);
+
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+		attrmod = (numPorts << 24) | (section << 16);
+
+		status = perform_stl_sma_query (STL_MCLASS_ATTRIB_ID_BW_ARBITRATION,
+			attrmod, args, smp, STL_PORT_SELECTMASK_SIZE+sizeof(STL_BW_ARB_TABLE)*numPorts,
+			(uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE);
+		if (status != FSUCCESS) {
+			fprintf(stderr, "%s: %s: %s\n", "get_bwarb", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+
+		PrintStlBwArbTableSmp(&g_dest, indent, smp, nodeType, args->printLineByLine);
+	}
+	return TRUE;
+}
+
+static boolean get_bwarb(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	uint8 vlCap;
+	uint8 startPort = 1, endPort = 1;
+	NODE_TYPE nodeType;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_NODE_INFO *pNodeInfo;
+	STL_PORT_INFO *pPortInfo;
+	STL_SWITCH_INFO *pSwitchInfo;
+	int internal = 0;
+	uint8_t numPorts;
+
+	if (mad_len < sizeof(SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_bwarb\n");
+
+	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+	nodeType = pNodeInfo->NodeType;
+	numPorts = pNodeInfo->NumPorts;
+
+	int bwMeter = 0;
+
+	if (nodeType == STL_NODE_SW) {
+		// VLSchedulingConfig only defined on switch port 0
+		argrec argsCpy = *args;
+		argsCpy.mflag = 1;
+		argsCpy.dport = 0;
+		argsCpy.mcount = 1;
+		if (!get_port_info(&argsCpy, (uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		pPortInfo = (STL_PORT_INFO *)stl_get_smp_data(smp);
+		bwMeter = pPortInfo->CapabilityMask3.s.VLSchedulingConfig == STL_VL_SCHED_MODE_BW_METER;
+	}
+
+	if (!get_port_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pPortInfo = (STL_PORT_INFO *)stl_get_smp_data(smp);
+	DBGPRINT("get_bwarb: dlid 0x%04x dport %d has VLCap=%d\n",
+			pPortInfo->LID, args->dport, pPortInfo->VL.s2.Cap);
+
+	vlCap = pPortInfo->VL.s2.Cap;
+
+	if (args->mflag && vlCap == 1) {
+		fprintf(stderr, "get_bwarb failed: no bwarbtable as this port only has 1 vl; VL0\n");
+		return FALSE;
+	}
+
+	if (nodeType != STL_NODE_SW)
+		bwMeter = pPortInfo->CapabilityMask3.s.VLSchedulingConfig == STL_VL_SCHED_MODE_BW_METER;
+
+	if (!bwMeter) {
+		fprintf(stderr, "get_bwarb failed: bwMeter arbtable not supported\n");
+		return FALSE;
+	}
+
+	if (args->iflag) {
+		if (nodeType != STL_NODE_SW) {
+			fprintf(stderr, "get_bwarb failed: option not supported\n");
+			return FALSE;
+		}
+		internal = 1;
+	}
+
+	if (nodeType == STL_NODE_SW) {
+		if (!get_sw_info(args,(uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		pSwitchInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+		if ((pSwitchInfo->u2.s.EnhancedPort0 == 1) && (vlCap > 1))
+			startPort = 0;
+
+        endPort = numPorts;
+	}
+
+	if (args->mflag) {
+		if (nodeType == STL_NODE_SW) {
+			if (args->dport > endPort) {
+				fprintf(stderr, "get_bwarb failed: port number is higher than switch's number of ports\n");
+				return FALSE;
+			}
+			startPort = endPort = args->dport;
+		} else
+			fprintf(stderr, "%s: -m ignored for bwarb against an HFI\n", g_cmdname);
+	}
+
+	status = print_bwarb_element(args, smp, startPort, endPort, STL_BWARB_BW_GROUP, nodeType, internal);
+	if (status != FSUCCESS)
+		return status;
+
+	// preemption matrix is only at egress
+	status = print_bwarb_element(args, smp, startPort, endPort, STL_BWARB_PREEMPT_MATRIX, nodeType, 0);
+	if (status != FSUCCESS)
+		return status;
+
+	return TRUE;
+} //get_bwarb
 
 static boolean get_pkey(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
 {
@@ -1412,6 +1747,724 @@ static boolean get_pkey(argrec *args, uint8_t *mad, size_t mad_len, boolean prin
 		return TRUE;
 } //get_pkey
 
+/*
+ * IBTA Volume 1, Release 1.4, Annex A18 Virtualization SMA query functions.
+ * Backs the opasmaquery "-o vinfo/vnodeinfo/vnodedesc/vportinfo/
+ * vportguidinfo/vpkey/vportstate" options.
+ *
+ * VPort index (when applicable) is specified via -m <index> (args->dport,
+ * reusing the same argrec field that other options use for a port number,
+ * per this tool's established convention of contextually reinterpreting
+ * the field per-option). If -m is omitted, all VPorts 0..VPortIndexTop are
+ * queried, matching the all-values-if-unspecified precedent used by
+ * get_sitscvlt_map()/get_pkey(). Sub-block numbers (GUID block for
+ * vportguidinfo, P_Key block for vpkey) are specified via -b (args->block),
+ * defaulting to all blocks if omitted, matching get_pkey()'s precedent.
+ *
+ * All Virtualization attributes only apply to HFI (STL_NODE_FI) physical
+ * ports -- VPorts do not exist on switches. If a port doesn't have
+ * virtualization enabled/supported, perform_stl_sma_query() maps
+ * MAD_STATUS_INVALID_ATTRIB/MAD_STATUS_UNSUPPORTED_METHOD_ATTRIB to
+ * FUNAVAILABLE so callers can report "not available" instead of a hard
+ * error.
+ */
+
+/*
+ * Resolve a VPort LID given with -l into the owning physical port's LID plus
+ * the VPort index.
+ *
+ * Annex A18.4.1: every Virtualization SMP is addressed to the PHYSICAL port's
+ * SMA, with the VPort index in AttributeModifier[31:16]. Per CA18-7 an HCA
+ * may drop a LID-routed SMP whose DLID is not the physical port's LID, so an
+ * SMP sent to a VPort LID can time out. Use the SA VNodeRecords to map the
+ * VPort LID to {physical LID, VPort index} and redirect the query there.
+ *
+ * SA emission order is relied on as in opareport (Topology/sweep.c): a
+ * VPortIndex 0 record starts a group and carries the physical port's LID;
+ * the following records have strictly ascending VPortIndex. STL_VNODE_RECORD
+ * has no physical-port identity, so any record that breaks this order (no
+ * group yet, or a non-ascending index) discards the whole mapping and the
+ * query is sent unchanged.
+ *
+ * Leaves args untouched (returns TRUE) when -l is a physical LID, is not a
+ * VPort LID, uses a directed route, or the SA cannot supply VNodeRecords
+ * (e.g. an FM without virtualization support), so existing behavior holds.
+ * Returns FALSE (after printing a message) if -m contradicts the LID.
+ */
+static boolean vport_resolve_target(argrec *args, const char *funcName)
+{
+	OMGT_QUERY query;
+	PQUERY_RESULT_VALUES pQueryResults = NULL;
+	STL_VNODE_RECORD_RESULTS *records;
+	STL_VNODE_RECORD *r;
+	STL_LID physLid = 0;
+	STL_LID foundPhysLid = 0;
+	uint32 i;
+	uint32 numMatches = 0;
+	uint16 lastIdx = 0;
+	uint16 foundIdx = 0;
+	boolean haveGroup = FALSE;
+	boolean isPhysical = FALSE;
+	boolean found = FALSE;
+	boolean discontinuity = FALSE;
+	FSTATUS status;
+
+	if (!args->dlid || args->drpaths || !args->omgt_port)
+		return TRUE;
+
+	memset(&query, 0, sizeof(query));
+	query.InputType = InputTypeNoInput;
+	query.OutputType = OutputTypeStlVNodeRecord;
+	status = omgt_query_sa(args->omgt_port, &query, &pQueryResults);
+	if (!pQueryResults || pQueryResults->Status != FSUCCESS
+			|| pQueryResults->ResultDataSize == 0) {
+		DBGPRINT("%s: SA VNodeRecord query unavailable: %s\n", funcName,
+			iba_fstatus_msg(pQueryResults ? pQueryResults->Status : status));
+		if (pQueryResults)
+			omgt_free_query_result_buffer(pQueryResults);
+		return TRUE;
+	}
+
+	records = (STL_VNODE_RECORD_RESULTS *)pQueryResults->QueryResult;
+	for (i = 0; i < records->NumVNodeRecords; i++) {
+		r = &records->VNodeRecords[i];
+		if (r->RID.VPortIndex == 0) {
+			haveGroup = TRUE;
+			physLid = r->RID.VPortLID;
+			lastIdx = 0;
+			if (physLid == args->dlid) {
+				/* A physical LID always wins, even if LID-sharing VPorts
+				 * use the same LID. */
+				isPhysical = TRUE;
+				break;
+			}
+			continue;
+		}
+		if (!haveGroup || r->RID.VPortIndex <= lastIdx) {
+			/* The record order no longer matches the contract above, so the
+			 * physical port of this and later records cannot be known.
+			 * Discard the whole dataset instead of guessing a parent. */
+			discontinuity = TRUE;
+			break;
+		}
+		lastIdx = r->RID.VPortIndex;
+		if (r->RID.VPortLID != args->dlid)
+			continue;
+		numMatches++;
+		/* Keep the first match, but prefer the one selected with -m. */
+		if (!found || (args->mflag && foundIdx != args->dport
+				&& r->RID.VPortIndex == args->dport)) {
+			found = TRUE;
+			foundPhysLid = physLid;
+			foundIdx = r->RID.VPortIndex;
+		}
+	}
+	omgt_free_query_result_buffer(pQueryResults);
+
+	if (discontinuity) {
+		fprintf(stderr, "%s: warning: SA VNodeRecord order is inconsistent; "
+			"not mapping LID 0x%x to a VPort\n", funcName, args->dlid);
+		return TRUE;
+	}
+	if (isPhysical || !found)
+		return TRUE;
+
+	if (args->mflag && args->dport != foundIdx) {
+		fprintf(stderr, "%s failed: -m %u does not match VPort LID 0x%x (VPort index %u)\n",
+			funcName, args->dport, args->dlid, foundIdx);
+		return FALSE;
+	}
+	if (foundIdx > 0xff) {
+		fprintf(stderr, "%s failed: VPort index %u for LID 0x%x is too large for this tool\n",
+			funcName, foundIdx, args->dlid);
+		return FALSE;
+	}
+	if (numMatches > 1 && !args->mflag)
+		fprintf(stderr, "%s: warning: %u VPorts share LID 0x%x; using VPort index %u (select another with -m)\n",
+			funcName, numMatches, args->dlid, foundIdx);
+
+	VRBSE_PRINT("VPort LID 0x%x is VPort index %u on physical LID 0x%x\n",
+		args->dlid, foundIdx, foundPhysLid);
+	args->dlid = foundPhysLid;
+	args->mflag = TRUE;
+	args->dport = (uint8)foundIdx;
+	return TRUE;
+}
+
+// Fetch VirtualizationInfo (AttributeModifier reserved/0) into *pOut, using
+// a private SMP buffer so the caller's own smp/response is not disturbed.
+// Returns FUNAVAILABLE if virtualization is not supported by the port.
+static FSTATUS get_virt_info_raw(argrec *args, STL_VIRTUALIZATION_INFO *pOut)
+{
+	STL_SMP smp;
+	FSTATUS status;
+	STL_VIRTUALIZATION_INFO *p;
+
+	status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VIRTUALIZATION_INFO,
+		0, args, &smp, sizeof(STL_VIRTUALIZATION_INFO), NULL, 0);
+	if (status != FSUCCESS)
+		return status;
+	p = (STL_VIRTUALIZATION_INFO *)stl_get_smp_data(&smp);
+	BSWAP_STL_VIRTUALIZATION_INFO(p);
+	*pOut = *p;
+	return FSUCCESS;
+}
+
+// Fetch VPortInfo for the given VPort index into *pOut (used internally by
+// vportguidinfo/vpkey to learn GUIDCap/PartitionCap-driven block counts).
+static FSTATUS get_vport_info_raw(argrec *args, uint16_t index, STL_VPORT_INFO *pOut)
+{
+	STL_SMP smp;
+	FSTATUS status;
+	STL_VPORT_INFO *p;
+
+	status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VPORT_INFO,
+		(uint32_t)index << 16, args, &smp, sizeof(STL_VPORT_INFO), NULL, 0);
+	if (status != FSUCCESS)
+		return status;
+	p = (STL_VPORT_INFO *)stl_get_smp_data(&smp);
+	BSWAP_STL_VPORT_INFO(p);
+	*pOut = *p;
+	return FSUCCESS;
+}
+
+// Fetch VNodeInfo for the given VPort index into *pOut (used internally by
+// vpkey to learn the VHCA's PartitionCap-driven block count).
+static FSTATUS get_vnode_info_raw(argrec *args, uint16_t index, STL_VNODE_INFO *pOut)
+{
+	STL_SMP smp;
+	FSTATUS status;
+	STL_VNODE_INFO *p;
+
+	status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VNODE_INFO,
+		(uint32_t)index << 16, args, &smp, sizeof(STL_VNODE_INFO), NULL, 0);
+	if (status != FSUCCESS)
+		return status;
+	p = (STL_VNODE_INFO *)stl_get_smp_data(&smp);
+	BSWAP_STL_VNODE_INFO(p);
+	*pOut = *p;
+	return FSUCCESS;
+}
+
+// Verify the target is an HFI (STL_NODE_FI) physical port, using the
+// caller's own smp buffer (matches the get_node_info() pattern used
+// throughout this file). Returns FALSE (with an stderr message) if not.
+static boolean vport_check_is_fi(argrec *args, STL_SMP *smp, const char *funcName)
+{
+	STL_NODE_INFO *pNodeInfo;
+
+	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)) {
+		fprintf(stderr, "%s failed: unable to get_node_info\n", funcName);
+		return FALSE;
+	}
+	pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+	if (pNodeInfo->NodeType != STL_NODE_FI) {
+		fprintf(stderr, "%s failed: Virtualization only applies to HFI nodes\n", funcName);
+		return FALSE;
+	}
+	return TRUE;
+}
+
+// Fetch VirtualizationInfo and validate it's enabled/supported, printing an
+// appropriate stderr message and returning FALSE if not.
+static boolean vport_get_enabled_virt_info(argrec *args, const char *funcName,
+	STL_VIRTUALIZATION_INFO *pVirtInfo)
+{
+	FSTATUS status = get_virt_info_raw(args, pVirtInfo);
+
+	if (status != FSUCCESS) {
+		if (status == FUNAVAILABLE)
+			fprintf(stderr, "%s failed: Virtualization not supported on this port\n", funcName);
+		else
+			fprintf(stderr, "%s: %s: %s\n", funcName, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	}
+	if (!pVirtInfo->u1.s.VirtualizationEnable) {
+		fprintf(stderr, "%s failed: Virtualization not enabled on this port\n", funcName);
+		return FALSE;
+	}
+	return TRUE;
+}
+
+// Determine the VPort index range [*pStart, *pEnd] to query. VPortIndexTop is
+// untrusted device data, so it is sanity checked against VPortIndexCap
+// (A18: Top <= Cap). Callers must iterate with a 32-bit variable, since a
+// 16-bit index can never exceed an end value of 0xFFFF.
+static boolean vport_get_index_range(argrec *args, const STL_VIRTUALIZATION_INFO *pVirtInfo,
+	const char *funcName, uint32_t *pStart, uint32_t *pEnd)
+{
+	if (args->mflag) {
+		if (args->dport > pVirtInfo->VPortIndexCap) {
+			fprintf(stderr, "%s failed: specified VPort index %u exceeds VPortIndexCap %u\n",
+				funcName, args->dport, pVirtInfo->VPortIndexCap);
+			return FALSE;
+		}
+		*pStart = *pEnd = args->dport;
+		return TRUE;
+	}
+	if (pVirtInfo->VPortIndexTop > pVirtInfo->VPortIndexCap) {
+		fprintf(stderr, "%s failed: invalid VirtualizationInfo: VPortIndexTop %u exceeds VPortIndexCap %u\n",
+			funcName, pVirtInfo->VPortIndexTop, pVirtInfo->VPortIndexCap);
+		return FALSE;
+	}
+	*pStart = 0;
+	*pEnd = pVirtInfo->VPortIndexTop;
+	return TRUE;
+}
+
+// Compute the last block for a "-b block,count" request. The caller has already
+// verified args->block <= maxBlock. The end block is computed in 32 bits so it
+// cannot wrap, and a count of 0 or one running past maxBlock is rejected.
+static boolean vport_get_block_end(argrec *args, uint32_t maxBlock, const char *funcName,
+	uint32_t *pEnd)
+{
+	uint32_t end;
+
+	if (args->bcount == 0) {
+		fprintf(stderr, "%s failed: block count must be at least 1\n", funcName);
+		return FALSE;
+	}
+	end = (uint32_t)args->block + args->bcount - 1;
+	if (end > maxBlock) {
+		fprintf(stderr, "%s failed: block %u count %u exceeds last block %u\n",
+			funcName, args->block, args->bcount, maxBlock);
+		return FALSE;
+	}
+	*pEnd = end;
+	return TRUE;
+}
+
+// A VPort or block the user named explicitly (-m / -b) that the SMA reports as
+// unavailable must be an error, not a silent success. When sweeping the whole
+// range (nothing explicit), skipping an unavailable entry is fine.
+// Returns TRUE if the caller may skip the entry, FALSE (after an stderr
+// message) if the request must fail.
+static boolean vport_skip_unavailable(boolean explicitReq, const char *funcName,
+	const char *what, uint32_t id)
+{
+	if (explicitReq) {
+		fprintf(stderr, "%s failed: %s %u does not exist or is not available\n",
+			funcName, what, id);
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static boolean get_virt_info(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO *pVirtInfo;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_virt_info");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+
+	status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VIRTUALIZATION_INFO,
+		0, args, smp, sizeof(STL_VIRTUALIZATION_INFO), NULL, 0);
+
+	if (status != FSUCCESS) {
+		if (status == FUNAVAILABLE)
+			fprintf(stderr, "%s failed: Virtualization not supported on this port\n", __func__);
+		else
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	}
+
+	pVirtInfo = (STL_VIRTUALIZATION_INFO *)stl_get_smp_data(smp);
+	BSWAP_STL_VIRTUALIZATION_INFO(pVirtInfo);
+	if (print || g_verbose)
+		PrintStlVirtualizationInfo(&g_dest, 0, pVirtInfo, args->printLineByLine);
+	return TRUE;
+} //get_virt_info
+
+static boolean get_vnode_info(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	// uint32_t: a 16-bit index would wrap (infinite loop) when endIndex is 0xFFFF
+	uint32_t startIndex, endIndex, index;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vnode_info");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	if (!vport_get_index_range(args, &virtInfo, __func__, &startIndex, &endIndex))
+		return FALSE;
+
+	for (index = startIndex; index <= endIndex; index++) {
+		STL_VNODE_INFO *pVNodeInfo;
+
+		status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VNODE_INFO,
+			(uint32_t)index << 16, args, smp, sizeof(STL_VNODE_INFO), NULL, 0);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->mflag, __func__, "VPort", index))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		pVNodeInfo = (STL_VNODE_INFO *)stl_get_smp_data(smp);
+		BSWAP_STL_VNODE_INFO(pVNodeInfo);
+		if (print || g_verbose)
+			PrintStlVNodeInfo(&g_dest, 0, pVNodeInfo, (uint16_t)index, TRUE, args->printLineByLine);
+	}
+	return TRUE;
+} //get_vnode_info
+
+static boolean get_vnode_desc(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	// uint32_t: a 16-bit index would wrap (infinite loop) when endIndex is 0xFFFF
+	uint32_t startIndex, endIndex, index;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vnode_desc");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	if (!vport_get_index_range(args, &virtInfo, __func__, &startIndex, &endIndex))
+		return FALSE;
+
+	for (index = startIndex; index <= endIndex; index++) {
+		STL_VNODE_DESCRIPTION *pVNodeDesc;
+
+		status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VNODE_DESCRIPTION,
+			(uint32_t)index << 16, args, smp, sizeof(STL_VNODE_DESCRIPTION), NULL, 0);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->mflag, __func__, "VPort", index))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		pVNodeDesc = (STL_VNODE_DESCRIPTION *)stl_get_smp_data(smp);
+		BSWAP_STL_VNODE_DESCRIPTION(pVNodeDesc);
+		if (print || g_verbose)
+			PrintStlVNodeDescription(&g_dest, 0, pVNodeDesc, (uint16_t)index, TRUE, args->printLineByLine);
+	}
+	return TRUE;
+} //get_vnode_desc
+
+static boolean get_vport_info(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	// uint32_t: a 16-bit index would wrap (infinite loop) when endIndex is 0xFFFF
+	uint32_t startIndex, endIndex, index;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vport_info");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	if (!vport_get_index_range(args, &virtInfo, __func__, &startIndex, &endIndex))
+		return FALSE;
+
+	for (index = startIndex; index <= endIndex; index++) {
+		STL_VPORT_INFO *pVPortInfo;
+
+		status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VPORT_INFO,
+			(uint32_t)index << 16, args, smp, sizeof(STL_VPORT_INFO), NULL, 0);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->mflag, __func__, "VPort", index))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		pVPortInfo = (STL_VPORT_INFO *)stl_get_smp_data(smp);
+		BSWAP_STL_VPORT_INFO(pVPortInfo);
+		if (print || g_verbose)
+			PrintStlVPortInfo(&g_dest, 0, pVPortInfo, (uint16_t)index, TRUE, args->printLineByLine);
+	}
+	return TRUE;
+} //get_vport_info
+
+static boolean get_vport_guid_info(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	// uint32_t: a 16-bit index would wrap (infinite loop) when endIndex is 0xFFFF
+	uint32_t startIndex, endIndex, index;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vport_guid_info");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	if (!vport_get_index_range(args, &virtInfo, __func__, &startIndex, &endIndex))
+		return FALSE;
+
+	for (index = startIndex; index <= endIndex; index++) {
+		STL_VPORT_INFO vportInfo;
+		uint32_t startBlock, endBlock, blockNum;
+		uint32_t maxBlock;
+
+		status = get_vport_info_raw(args, index, &vportInfo);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->mflag, __func__, "VPort", index))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		if (vportInfo.GUIDCap == 0) {
+			// No table entries at all: an explicitly requested VPort/block cannot exist.
+			if (args->mflag || args->bflag) {
+				fprintf(stderr, "%s failed: VPort %u has no GUID table entries (GUIDCap 0)\n",
+					__func__, index);
+				return FALSE;
+			}
+			continue;
+		}
+		maxBlock = (vportInfo.GUIDCap - 1) / STL_VPORT_GUID_INFO_BLOCK_SIZE;
+
+		if (args->bflag) {
+			if (args->block > maxBlock) {
+				fprintf(stderr, "%s failed: specified block %u exceeds GUIDCap %u for VPort %u\n",
+					__func__, args->block, vportInfo.GUIDCap, index);
+				return FALSE;
+			}
+			startBlock = args->block;
+			if (!vport_get_block_end(args, maxBlock, __func__, &endBlock))
+				return FALSE;
+		} else {
+			startBlock = 0;
+			endBlock = maxBlock;
+		}
+
+		for (blockNum = startBlock; blockNum <= endBlock; blockNum++) {
+			STL_VPORT_GUID_INFO *pVPortGuidInfo;
+			uint32_t amod = ((uint32_t)index << 16) | blockNum;
+
+			status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VPORT_GUID_INFO,
+				amod, args, smp, sizeof(STL_VPORT_GUID_INFO), NULL, 0);
+			if (status != FSUCCESS) {
+				if (status == FUNAVAILABLE) {
+					if (!vport_skip_unavailable(args->bflag || args->mflag, __func__, "block", blockNum))
+						return FALSE;
+					continue;
+				}
+				fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+				return FALSE;
+			}
+			pVPortGuidInfo = (STL_VPORT_GUID_INFO *)stl_get_smp_data(smp);
+			BSWAP_STL_VPORT_GUID_INFO(pVPortGuidInfo);
+			if (print || g_verbose)
+				PrintStlVPortGUIDInfo(&g_dest, 0, pVPortGuidInfo, (uint16_t)index, (uint8_t)blockNum, TRUE, args->printLineByLine);
+		}
+	}
+	return TRUE;
+} //get_vport_guid_info
+
+static boolean get_vport_pkey(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	// uint32_t: a 16-bit index would wrap (infinite loop) when endIndex is 0xFFFF
+	uint32_t startIndex, endIndex, index;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vport_pkey");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	if (!vport_get_index_range(args, &virtInfo, __func__, &startIndex, &endIndex))
+		return FALSE;
+
+	for (index = startIndex; index <= endIndex; index++) {
+		STL_VNODE_INFO vnodeInfo;
+		uint32_t startBlock, endBlock, blockNum;
+		uint32_t maxBlock;
+
+		status = get_vnode_info_raw(args, index, &vnodeInfo);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->mflag, __func__, "VPort", index))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		if (vnodeInfo.PartitionCap == 0) {
+			// No table entries at all: an explicitly requested VPort/block cannot exist.
+			if (args->mflag || args->bflag) {
+				fprintf(stderr, "%s failed: VPort %u has no P_Key table entries (PartitionCap 0)\n",
+					__func__, index);
+				return FALSE;
+			}
+			continue;
+		}
+		maxBlock = (vnodeInfo.PartitionCap - 1) / NUM_PKEY_ELEMENTS_BLOCK;
+
+		if (args->bflag) {
+			if (args->block > maxBlock) {
+				fprintf(stderr, "%s failed: specified block %u exceeds PartitionCap %u for VPort %u\n",
+					__func__, args->block, vnodeInfo.PartitionCap, index);
+				return FALSE;
+			}
+			startBlock = args->block;
+			if (!vport_get_block_end(args, maxBlock, __func__, &endBlock))
+				return FALSE;
+		} else {
+			startBlock = 0;
+			endBlock = maxBlock;
+		}
+
+		for (blockNum = startBlock; blockNum <= endBlock; blockNum++) {
+			STL_VPORT_PARTITION_TABLE *pVPortPKeyTable;
+			uint32_t amod = ((uint32_t)index << 16) | blockNum;
+
+			status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VPORT_PARTITION_TABLE,
+				amod, args, smp, sizeof(STL_VPORT_PARTITION_TABLE), NULL, 0);
+			if (status != FSUCCESS) {
+				if (status == FUNAVAILABLE) {
+					if (!vport_skip_unavailable(args->bflag || args->mflag, __func__, "block", blockNum))
+						return FALSE;
+					continue;
+				}
+				fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+				return FALSE;
+			}
+			pVPortPKeyTable = (STL_VPORT_PARTITION_TABLE *)stl_get_smp_data(smp);
+			BSWAP_STL_VPORT_PARTITION_TABLE(pVPortPKeyTable);
+			if (print || g_verbose) {
+				PrintFunc(&g_dest, "%*sVPortIndex: %u\n", 0, "", (unsigned)index);
+				// STL_VPORT_PARTITION_TABLE and STL_PARTITION_TABLE share an
+				// identical field layout (PartitionTableBlock[NUM_PKEY_ELEMENTS_BLOCK]
+				// of STL_PKEY_ELEMENT), so the existing physical-port printer is reused.
+				PrintStlPKeyTable(&g_dest, 0, (const STL_PARTITION_TABLE *)pVPortPKeyTable,
+					(uint16_t)blockNum, args->printLineByLine);
+			}
+		}
+	}
+	return TRUE;
+} //get_vport_pkey
+
+static boolean get_vport_state(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	FSTATUS status;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_VIRTUALIZATION_INFO virtInfo;
+	uint32_t startBlock, endBlock, blockNum;
+	uint32_t maxBlock;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_vport_state");
+
+	if (!vport_resolve_target(args, __func__))
+		return FALSE;
+
+	if (!vport_check_is_fi(args, smp, __func__))
+		return FALSE;
+	if (!vport_get_enabled_virt_info(args, __func__, &virtInfo))
+		return FALSE;
+
+	maxBlock = virtInfo.VPortIndexCap / 128;
+
+	if (args->bflag) {
+		if (args->block > maxBlock) {
+			fprintf(stderr, "%s failed: specified block %u exceeds VPortIndexCap %u\n",
+				__func__, args->block, virtInfo.VPortIndexCap);
+			return FALSE;
+		}
+		startBlock = args->block;
+		if (!vport_get_block_end(args, maxBlock, __func__, &endBlock))
+			return FALSE;
+	} else {
+		startBlock = 0;
+		endBlock = maxBlock;
+	}
+
+	for (blockNum = startBlock; blockNum <= endBlock; blockNum++) {
+		STL_VPORT_STATE *pVPortState;
+		uint32_t amod = blockNum & 0x3ff;
+
+		status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_VPORT_STATE,
+			amod, args, smp, sizeof(STL_VPORT_STATE), NULL, 0);
+		if (status != FSUCCESS) {
+			if (status == FUNAVAILABLE) {
+				if (!vport_skip_unavailable(args->bflag, __func__, "block", blockNum))
+					return FALSE;
+				continue;
+			}
+			fprintf(stderr, "%s: %s: %s\n", __func__, MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+		pVPortState = (STL_VPORT_STATE *)stl_get_smp_data(smp);
+		// STL_VPORT_STATE_ELEMENT is a single-byte bitfield (4-bit nibbles);
+		// no byte-swap is needed for 8-bit-granularity data.
+		if (print || g_verbose)
+			PrintStlVPortState(&g_dest, 0, pVPortState, (uint16_t)blockNum, args->printLineByLine);
+	}
+	return TRUE;
+} //get_vport_state
 
 static boolean get_linfdb(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
 {
@@ -1497,6 +2550,424 @@ static boolean get_linfdb(argrec *args, uint8_t *mad, size_t mad_len, boolean pr
 		return TRUE;
 } //get_linfdb
 
+static boolean get_hft_control(argrec *args, STL_SMP *smp, boolean print)
+{
+	FSTATUS status;
+	uint32_t attrmod = 0;
+	int indent=0;
+
+	status = perform_stl_sma_query (STL_MCLASS_ATTRIB_ID_HIER_CONTROL,
+		attrmod, args, smp, sizeof(STL_HIERARCHICAL_CONTROL), NULL, 0);
+	if (status != FSUCCESS) {
+		fprintf(stderr, "%s: %s: %s\n", "get_hft_control", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+		return FALSE;
+	}
+
+	STL_HIERARCHICAL_CONTROL *pHft = (STL_HIERARCHICAL_CONTROL *)stl_get_smp_data(smp);
+
+	if (print) {
+		PrintStlHftControlSmp(&g_dest, indent, smp, 1, args->printLineByLine);
+	} else {
+		BSWAP_STL_HIERARCHICAL_CONTROL(pHft);
+	}
+	return TRUE;
+}
+
+static boolean get_hft_table_control(argrec *args, STL_SMP *smp, uint8_t startPort, uint8_t endPort, uint8_t table, boolean print)
+{
+	FSTATUS status;
+	STL_PORTMASK portMask[4] = {0};
+	STL_PORTMASK donePortMask[4] = {0};
+	uint32_t attrmod = 0;
+    uint16_t port = startPort;
+	int indent=0;
+
+	while (port <= endPort) {
+		attrmod = (1 << 24) | (table << 20);
+
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		StlAddPortToPortMask(portMask, port);
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+
+		status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_HIER_TBL_CONTROL,
+			attrmod, args, smp, sizeof(STL_HIERARCHICAL_TABLE_CONTROL),
+			(uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE);
+		if (status != FSUCCESS) {
+			fprintf(stderr, "%s: %s: %s\n", "get_hft_table_control", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+
+		STL_HIERARCHICAL_TABLE_CONTROL *pHft = (STL_HIERARCHICAL_TABLE_CONTROL *)stl_get_smp_data(smp);
+
+		if (print) {
+			PrintStlHftTableControlSmp(&g_dest, indent, smp, 1, args->printLineByLine);
+		} else {
+			BSWAP_STL_HIERARCHICAL_TABLE_CONTROL(pHft);
+		}
+
+		StlCombinePortMasks(donePortMask, pHft->SamePortsMask);
+		port = StlGetNextUnusedPortInPortMask(donePortMask, port);
+	}
+
+	return TRUE;
+}
+
+static boolean print_hft(argrec *args, STL_SMP *smp, STL_SWITCH_INFO *pSwInfo, uint8_t startPort,
+					uint8_t endPort, uint8_t table)
+{
+	int indent = 0;
+	uint16_t port = startPort;
+	FSTATUS status;
+	STL_PORTMASK portMask[4] = {0};
+	STL_PORTMASK donePortMask[4] = {0};
+	uint32_t attrmod = 0;
+	uint16 block, numBlocks, maxBlock;
+	STL_HIERARCHICAL_TABLE_CONTROL *pHft;
+
+	while (port <= endPort) {
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+
+		// Get the FDB top for this port/table
+		if (!get_hft_table_control(args, smp, port, port, table, FALSE))
+			return FALSE;
+
+		pHft = (STL_HIERARCHICAL_TABLE_CONTROL *)stl_get_smp_data(smp);
+		int fdbtop = (pHft->HftTableControl.FDBTop+1)*OPORTS_PER_FDB_ENTRY;
+		maxBlock = MIN(fdbtop, pSwInfo->HierarchicalFDBCap) / OPORTS_PER_BLOCK;
+
+		if (MIN(fdbtop, pSwInfo->HierarchicalFDBCap) % OPORTS_PER_BLOCK)
+			maxBlock++;
+
+		if (!maxBlock) {
+			// Table is unused, skip the group of ports this attribute applies to
+			StlCombinePortMasks(donePortMask, pHft->SamePortsMask);
+			port = StlGetNextUnusedPortInPortMask(donePortMask, port);
+			continue;
+		}
+
+		// Don't assume same group of ports for FDB as Table Control
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		StlAddPortToPortMask(portMask, port);
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+
+		for (block=0; block<maxBlock; block+=STL_NUM_HFT_BLOCKS_PER_DRSMP) {
+			numBlocks = MIN(STL_NUM_HFT_BLOCKS_PER_DRSMP, maxBlock-block);
+			attrmod = (numBlocks << 24) | (table << 20) | block;
+
+			status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_HIERARCHICAL_FWD_TABLE,
+				attrmod, args, smp, STL_PORT_SELECTMASK_SIZE+sizeof(STL_HFT_BLK)*numBlocks,
+				(uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE);
+
+			if (status != FSUCCESS) {
+				fprintf(stderr, "%s: %s: %s\n", "get_hierfdb", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+				return FALSE;
+			}
+
+			PrintStlHftSmp(&g_dest, indent, smp, (block==0) ? 1 : 0, args->printLineByLine);
+		}
+
+		STL_HIERARCHICAL_FORWARDING_TABLE *pHft = (STL_HIERARCHICAL_FORWARDING_TABLE *)stl_get_smp_data(smp);
+		StlCombinePortMasks(donePortMask, pHft->SamePortsMask);
+
+		port = StlGetNextUnusedPortInPortMask(donePortMask, port);
+	}
+	return TRUE;
+}
+
+static boolean get_hierfdb(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	uint8 startPort = 1, endPort = 1;
+	uint8 startTable = 0, endTable = 0xff;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_NODE_INFO *pNodeInfo;
+	STL_SWITCH_INFO *pSwitchInfo;
+	STL_SWITCH_INFO switchInfo;
+	uint8 numPorts;
+	int i;
+
+	if (mad_len < sizeof(SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_hierfdb\n");
+
+	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+	numPorts = pNodeInfo->NumPorts;
+
+	if (pNodeInfo->NodeType != STL_NODE_SW) {
+		fprintf(stderr, "get_hierfdb failed: node is not a switch\n");
+		return FALSE;
+	}
+
+	if (!get_sw_info(args,(uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pSwitchInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+	if (pSwitchInfo->u2.s.EnhancedPort0 == 1)
+		startPort = 0;
+	endPort = numPorts;
+	memcpy(&switchInfo, pSwitchInfo, sizeof(STL_SWITCH_INFO));
+
+	if (!(switchInfo.RoutingMode.Supported & STL_ROUTE_HIERARCHICAL)) {
+		fprintf(stderr, "get_hierfdb failed: hierarchical routing not supported\n");
+		return FALSE;
+	}
+
+	if (args->mflag) {
+		if (args->dport > endPort) {
+			fprintf(stderr, "get_hierfdb failed: port number is higher than switch's number of ports\n");
+			return FALSE;
+		}
+		startPort = endPort = args->dport;
+	}
+
+	if (args->tflag) {
+		startTable = args->table;
+		if (startTable >= switchInfo.HierarchicalRouteTableCap) {
+			fprintf(stderr, "get_hierfdb failed: table number is higher than switch's cap\n");
+			return FALSE;
+		}
+		endTable = startTable;
+
+	} else {
+		startTable = 0;
+		endTable = switchInfo.HierarchicalRouteTableCap-1;
+	}
+
+	for (i=startTable; i<=endTable; i++) {
+		if (!print_hft(args, smp, &switchInfo, startPort, endPort, i))
+			return FALSE;
+	}
+
+	return TRUE;
+} //get_hierfdb
+
+static boolean print_hft_controls(argrec *args, STL_SMP *smp, STL_SWITCH_INFO *pSwInfo)
+{
+	int indent = 0;
+	FSTATUS status;
+	uint32_t attrmod = 0;
+	uint16 block, numBlocks, maxBlock;
+	STL_HIERARCHICAL_CONTROL *pHftControl;
+
+	// Get/print HFT Control
+	if (!get_hft_control(args, smp, TRUE))
+		return FALSE;
+
+	pHftControl = (STL_HIERARCHICAL_CONTROL *)stl_get_smp_data(smp);
+
+	if (pHftControl->SelectTop == 0) {
+		printf("HFT Select Table is empty.\n");
+		return TRUE;
+	}
+
+	maxBlock = MIN(pHftControl->SelectTop+1, pSwInfo->HierarchicalSelectCap);
+
+	for (block=0; block<maxBlock; block+=STL_NUM_HFT_SELECTS_PER_DRSMP) {
+		numBlocks = MIN(STL_NUM_HFT_SELECTS_PER_DRSMP, maxBlock-block);
+		attrmod = (numBlocks << 24) | block;
+
+		status = perform_stl_sma_query (STL_MCLASS_ATTRIB_ID_HIER_TBL_SELECT,
+			attrmod, args, smp, STL_PORT_SELECTMASK_SIZE+sizeof(STL_HFT_SELECT)*numBlocks,
+			NULL, 0);
+
+		if (status != FSUCCESS) {
+			fprintf(stderr, "%s: %s: %s\n", "get_hiercont", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+			return FALSE;
+		}
+
+		PrintStlHftTableSelectSmp(&g_dest, indent, smp, (block==0) ? 1 : 0, args->printLineByLine);
+	}
+	return TRUE;
+}
+
+static boolean get_hiercont(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	uint8 startPort = 1, endPort = 1;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_NODE_INFO *pNodeInfo;
+	STL_SWITCH_INFO *pSwitchInfo;
+	STL_SWITCH_INFO switchInfo;
+	uint8 numPorts;
+	uint8 startTable = 0, endTable = 0xff;
+	int i;
+
+	if (mad_len < sizeof(SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_hiercont\n");
+
+	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+	numPorts = pNodeInfo->NumPorts;
+
+	if (pNodeInfo->NodeType != STL_NODE_SW) {
+		fprintf(stderr, "get_hiercont failed: node is not a switch\n");
+		return FALSE;
+	}
+
+	if (!get_sw_info(args,(uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pSwitchInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+	endPort = numPorts;
+
+	memcpy(&switchInfo, pSwitchInfo, sizeof(STL_SWITCH_INFO));
+
+	if (!(switchInfo.RoutingMode.Supported & STL_ROUTE_HIERARCHICAL)) {
+		fprintf(stderr, "get_hierfdb failed: hierarchical routing not supported\n");
+		return FALSE;
+	}
+
+	if (args->mflag) {
+		if (args->dport == 0 || args->dport > endPort) {
+			fprintf(stderr, "get_hiercont failed: port number must be between 1 and %u\n", endPort);
+			return FALSE;
+		}
+		startPort = endPort = args->dport;
+	}
+
+	if (args->tflag) {
+		startTable = args->table;
+		if (startTable >= switchInfo.HierarchicalRouteTableCap) {
+			fprintf(stderr, "get_hierfdb failed: table number is higher than switch's cap\n");
+			return FALSE;
+		}
+		endTable = startTable;
+
+	} else {
+		startTable = 0;
+		endTable = switchInfo.HierarchicalRouteTableCap-1;
+	}
+
+	if (!print_hft_controls(args, smp, &switchInfo))
+		return FALSE;
+
+	for (i=startTable; i<=endTable; i++) {
+		if (!get_hft_table_control(args, smp, startPort, endPort, i, TRUE))
+			return FALSE;
+	}
+
+	return TRUE;
+} //get_hiercont
+
+static boolean print_hft_override(argrec *args, STL_SMP *smp, uint8_t startPort, uint8_t endPort, STL_SWITCH_INFO *pSwInfo)
+{
+	int indent = 0;
+	FSTATUS status;
+	uint16_t port = startPort;
+	STL_PORTMASK portMask[4] = {0};
+	STL_PORTMASK donePortMask[4] = {0};
+	uint32_t attrmod = 0;
+	uint16 entry, maxEntry, numEntries;
+	int entrySize = 0;
+	int nextEntry = 0;
+	STL_HIERARCHICAL_CONTROL *pHftControl;
+	STL_HIERARCHICAL_OVERRIDE *pHft = NULL;
+
+	// Get HFT Control
+	if (!get_hft_control(args, smp, FALSE))
+		return FALSE;
+
+	pHftControl = (STL_HIERARCHICAL_CONTROL *)stl_get_smp_data(smp);
+	if (!pHftControl->s.IsOverrideEnabled) {
+		return FALSE;
+	}
+
+	maxEntry = pSwInfo->HierarchicalOverrideCap;
+	entrySize = pSwInfo->HierarchicalOverrideCap?(pSwInfo->HierarchicalFDBCap/pSwInfo->HierarchicalOverrideCap) : OPORTS_PER_BLOCK;
+
+	while (port <= endPort) {
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		StlAddPortToPortMask(portMask, port);
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+
+		for (entry=0; entry<maxEntry; entry=nextEntry) {
+			numEntries = MIN(STL_NUM_HFT_OVERRIDES_PER_DRSMP, maxEntry-entry);
+			attrmod = (numEntries << 24) | entry;
+
+			status = perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_HIER_OVERRIDE,
+				attrmod, args, smp, STL_PORT_SELECTMASK_SIZE+sizeof(STL_HFT_OVERRIDE)*numEntries,
+				(uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE);
+
+			if (status != FSUCCESS) {
+				fprintf(stderr, "%s: %s: %s\n", "get_hiercont", MSG_SMP_SEND_RECV_FAILURE, iba_fstatus_msg(status));
+				return FALSE;
+			}
+
+			PrintStlHftOverrideSmp(&g_dest, indent, smp, entrySize, 1, args->printLineByLine);
+
+			pHft = (STL_HIERARCHICAL_OVERRIDE *)stl_get_smp_data(smp);
+
+			if (!pHft->HftOverride[entry+numEntries-1].s.Valid)
+				break;
+
+			nextEntry = pHft->HftOverride[entry+numEntries-1].Index;
+		}
+
+		StlCombinePortMasks(donePortMask, pHft->SamePortsMask);
+
+		port = StlGetNextUnusedPortInPortMask(donePortMask, port);
+	}
+	return TRUE;
+}
+
+static boolean get_hieroverride(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_NODE_INFO *pNodeInfo;
+	uint8 startPort = 1, endPort = 1;
+	STL_SWITCH_INFO *pSwitchInfo;
+	STL_SWITCH_INFO switchInfo;
+	uint8 numPorts;
+
+	if (mad_len < sizeof(SMP))
+		return FALSE;
+
+	DBGPRINT("-->get_hieroverride\n");
+
+	if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+	numPorts = pNodeInfo->NumPorts;
+
+	if (pNodeInfo->NodeType != STL_NODE_SW) {
+		fprintf(stderr, "get_hieroverride failed: node is not a switch\n");
+		return FALSE;
+	}
+
+	if (!get_sw_info(args,(uint8_t *)smp, sizeof(*smp), g_verbose))
+		return FALSE;
+
+	pSwitchInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+
+	endPort = numPorts;
+
+	if (args->mflag) {
+		if (args->dport > endPort) {
+			fprintf(stderr, "get_hieroverride failed: port number(%d) is higher than switch's number of ports(%d)\n", args->dport, endPort);
+			return FALSE;
+		}
+		startPort = endPort = args->dport;
+	}
+
+	memcpy(&switchInfo, pSwitchInfo, sizeof(STL_SWITCH_INFO));
+
+	if (!(switchInfo.RoutingMode.Supported & STL_ROUTE_HIERARCHICAL)) {
+		fprintf(stderr, "get_hieroverride failed: hierarchical routing not supported\n");
+		return FALSE;
+	}
+
+	if (!print_hft_override(args, smp, startPort, endPort, &switchInfo))
+		return FALSE;
+
+	return TRUE;
+} //get_hieroverride
 
 static boolean get_mcfdb(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
 {
@@ -1640,6 +3111,10 @@ static boolean get_portgroup(argrec *args, uint8_t *mad, size_t mad_len, boolean
 			fprintf(stderr, "get_portgroup failed: Adaptive Routing not supported\n");
 			return FALSE;
 		}
+		if (pSwInfo->CapabilityMask.s.IsFineGrainedSupported == 1) {
+			fprintf(stderr, "get_portgroup failed: Switch does not support MGAR Adaptive Routing\n");
+			return FALSE;
+		}
 
 		// Use cap for now..
 		uint8_t pgtop = pSwInfo->PortGroupTop;
@@ -1727,6 +3202,11 @@ static boolean get_portgroupfdb(argrec *args, uint8_t *mad, size_t mad_len, bool
 		pSwInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
 		if (pSwInfo->CapabilityMask.s.IsAdaptiveRoutingSupported == 0) {
 			fprintf(stderr, "get_portgroupfdb failed: Adaptive Routing not supported\n");
+			return FALSE;
+		}
+
+		if (pSwInfo->CapabilityMask.s.IsFineGrainedSupported == 1) {
+			fprintf(stderr, "get_portgroupfdb failed: Switch does not support MGAR Adaptive Routing\n");
 			return FALSE;
 		}
 		maxLid = MIN(pSwInfo->LinearFDBTop,
@@ -1848,6 +3328,218 @@ static boolean get_sw_cong_log(argrec *args, uint8_t *mad, size_t mad_len, boole
 	return TRUE;
 }
 
+static boolean get_hfi_cong_ctrl_exch(argrec *args, uint8_t *mad, size_t mad_len, boolean print){
+	STL_HFI_CONGESTION_CONTROL_EXCHANGE *hfiCongCtrlExchange;
+	STL_SMP *smp = (STL_SMP *)mad;
+	if (mad_len < sizeof(STL_SMP)){
+		return FALSE;
+	}
+	DBGPRINT("--->get_hfi_cong_ctrl_exch\n");
+	{
+		STL_NODE_INFO *pNodeInfo = NULL;
+		if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)){
+			return FALSE;
+		}
+
+		pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+		if (pNodeInfo->NodeType == STL_NODE_SW) {
+			fprintf(stderr, "get_hfi_cong_ctrl_exch failed: node is not a HFI.\n");
+			return FALSE;
+		}
+		uint32_t amod = 0;
+		if ((args->dlid) && (!args->drpaths)) {
+			int port;
+			STL_PORT_INFO *pPortInfo = NULL;
+			for (port = 1; port <= pNodeInfo->NumPorts; port++) {
+				args->dport = port;
+				args->mflag = 1; // Force single port query
+				args->mcount = 1; // Force single port query
+				if (!get_port_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+					return FALSE;
+				pPortInfo = (STL_PORT_INFO *)stl_get_smp_data(smp);
+				if (pPortInfo->LID != args->dlid) {
+					pPortInfo = NULL;
+				} else {
+					break;
+				}
+			}
+			if (pPortInfo == NULL) 
+				return FALSE;
+			amod = (1<<24) | pPortInfo->LocalPortNum;			
+		} else if (args->drpaths) {
+			STL_PORT_INFO *pPortInfo;
+			if (!get_port_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)) {
+				fprintf(stderr, "get_hfi_cong_ctrl_exch failed: unable to get_port_info\n");
+				return FALSE;
+			}
+			pPortInfo = (STL_PORT_INFO *)stl_get_smp_data(smp);
+			amod = (1<<24) | pPortInfo->LocalPortNum;			
+		} else {
+			amod = (1<<24) | 1;
+		}
+
+		if (perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_HFI_CONGESTION_CONTROL_EXCHANGE,
+			amod, args, smp, sizeof(*hfiCongCtrlExchange), NULL, 0) != FSUCCESS) {
+			fprintf(stderr, "get_hfi_cong_ctrl_exch failed: unable to obtain hfi congestion control exchange settings\n");
+			return FALSE;
+		}
+
+		hfiCongCtrlExchange = (STL_HFI_CONGESTION_CONTROL_EXCHANGE *) stl_get_smp_data(smp);
+		(void) BSWAP_STL_HFI_CONGESTION_CONTROL_EXCHANGE(hfiCongCtrlExchange);
+		if (print)
+			PrintStlHfiCongestionControlExchange(&g_dest, 0, hfiCongCtrlExchange, args->printLineByLine);
+	}
+
+	return TRUE;
+
+}
+static boolean get_sw_cong_exch(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	STL_SWITCH_CONGESTION_EXCHANGE *pSwitchCongestionExch;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_PORTMASK portMask[STL_MAX_PORTMASK] = {0};
+	uint8 firstPort = 1;
+	uint8 endPort = 1;
+	int port, p, numPorts;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("--->get_sw_cong_exch\n");
+	{
+		STL_NODE_INFO *pNodeInfo = NULL;
+		STL_SWITCH_INFO *pSwInfo = NULL;
+
+		if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+		if (pNodeInfo->NodeType != STL_NODE_SW) {
+			fprintf(stderr, "get_sw_cong_exch failed: node is not a switch\n");
+			return FALSE;
+		}
+		if (args->mflag) {
+			if ((args->dport == 0) || (args->dport > pNodeInfo->NumPorts)) {
+				fprintf(stderr, "%s failed: specified port [%u] invalid must be %u - %u for this SW\n",
+					__func__, args->dport, 1, pNodeInfo->NumPorts);
+				return FALSE;
+			}
+			firstPort = endPort = args->dport;
+		} else {
+			endPort = pNodeInfo->NumPorts;
+		}
+
+		if (!get_sw_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)) {
+			fprintf(stderr, "get_sw_cong_exch failed: unable to get_sw_info\n");
+			return FALSE;
+		}
+
+		pSwInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+		if (pSwInfo->CapabilityMask.s.IsCongestionExchangeSupported == 0) {
+			fprintf(stderr, "get_sw_cong_exch failed: Congestion Exchange feature is not supported\n");
+			return FALSE;
+		}
+	}
+
+	for (port=firstPort; port <= endPort; port += STL_NUM_SW_EXG_EXCHANGE_PER_DRSMP){
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		numPorts = MIN(STL_NUM_SW_EXG_EXCHANGE_PER_DRSMP, endPort - port + 1);
+
+		for (p=port; p<port+numPorts; p++)
+			StlAddPortToPortMask(portMask, p);
+
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+
+		// TODO: We may want to remove the coordinate based logic from congestion exchange at some point
+		// For congestion exchange, this is only utilized by the DownstreamPortEnable, but this is duplicated
+		// by the DownstreamPortEnable of TelemetryExchange and the Telemetry Exchange data structure is better
+		// suited for handling coordinates
+		if (perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_SWITCH_CONGESTION_EXCHANGE,
+			numPorts<<24 | STL_TELEM_DEFAULT_COORD<<16, args, smp, sizeof(*pSwitchCongestionExch), (uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE) != FSUCCESS) {
+			fprintf(stderr, "get_sw_cong_exch failed: unable to obtain switch congestion exchange settings\n");
+			return FALSE;
+		}
+
+		pSwitchCongestionExch = (STL_SWITCH_CONGESTION_EXCHANGE *) stl_get_smp_data(smp);
+		(void) BSWAP_STL_SWITCH_CONGESTION_EXCHANGE(pSwitchCongestionExch, numPorts);
+		if (print)
+			PrintStlSwitchCongestionExch(&g_dest, 0, numPorts, pSwitchCongestionExch, args->printLineByLine);
+
+	}
+
+	return TRUE;
+}
+
+static boolean get_sw_telem_exch(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
+{
+	STL_SWITCH_TELEMETRY_EXCHANGE *pSwitchTelemetryExch;
+	STL_SMP *smp = (STL_SMP *)mad;
+	STL_PORTMASK portMask[STL_MAX_PORTMASK] = {0};
+	uint8 firstPort = 1;
+	uint8 endPort = 1;
+	int port, p, numPorts;
+
+	if (mad_len < sizeof(STL_SMP))
+		return FALSE;
+
+	DBGPRINT("--->get_sw_telem_exch\n");
+	{
+		STL_NODE_INFO *pNodeInfo = NULL;
+		STL_SWITCH_INFO *pSwInfo = NULL;
+
+		if (!get_node_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose))
+			return FALSE;
+
+		pNodeInfo = (STL_NODE_INFO *)stl_get_smp_data(smp);
+		if (pNodeInfo->NodeType != STL_NODE_SW) {
+			fprintf(stderr, "get_sw_telem_exch failed: node is not a switch\n");
+			return FALSE;
+		}
+		if (args->mflag) {
+			if ((args->dport == 0) || (args->dport > pNodeInfo->NumPorts)) {
+				fprintf(stderr, "%s failed: specified port [%u] invalid must be %u - %u for this SW\n",
+					__func__, args->dport, 1, pNodeInfo->NumPorts);
+				return FALSE;
+			}
+			firstPort = endPort = args->dport;
+		} else {
+			endPort = pNodeInfo->NumPorts;
+		}
+
+		if (!get_sw_info(args, (uint8_t *)smp, sizeof(*smp), g_verbose)) {
+			fprintf(stderr, "get_sw_telem_exch failed: unable to get_sw_info\n");
+			return FALSE;
+		}
+
+		pSwInfo = (STL_SWITCH_INFO *)stl_get_smp_data(smp);
+		if (pSwInfo->CapabilityMask.s.IsTelemetryExchangeSupported == 0) {
+			fprintf(stderr, "get_sw_telem_exch failed: Telemetry Exchange feature is not supported\n");
+			return FALSE;
+		}
+	}
+
+	for (port=firstPort; port <= endPort; port += STL_NUM_SW_TELEM_EXG_EXCHANGE_PER_DRSMP){
+		memset(portMask, 0, STL_PORT_SELECTMASK_SIZE);
+		numPorts = MIN(STL_NUM_SW_TELEM_EXG_EXCHANGE_PER_DRSMP, endPort - port + 1);
+
+		for (p=port; p<port+numPorts; p++)
+			StlAddPortToPortMask(portMask, p);
+
+		BSWAP_STL_PORT_SELECTMASK(portMask);
+		if (perform_stl_sma_query(STL_MCLASS_ATTRIB_ID_SWITCH_TELEMETRY_EXCHANGE,
+			numPorts<<24, args, smp, sizeof(*pSwitchTelemetryExch), (uint8_t *)portMask, STL_PORT_SELECTMASK_SIZE) != FSUCCESS) {
+			fprintf(stderr, "get_sw_telem_exch failed: unable to obtain switch telemetry exchange settings\n");
+			return FALSE;
+		}
+		pSwitchTelemetryExch = (STL_SWITCH_TELEMETRY_EXCHANGE *) stl_get_smp_data(smp);
+		(void) BSWAP_STL_SWITCH_TELEMETRY_EXCHANGE(pSwitchTelemetryExch, numPorts);
+		if (print)
+			PrintStlSwitchTelemetryExch(&g_dest, 0, numPorts, pSwitchTelemetryExch, args->printLineByLine);
+
+	}
+
+	return TRUE;
+}
 
 static boolean get_hfi_cong_log(argrec *args, uint8_t *mad, size_t mad_len, boolean print)
 {
@@ -2216,6 +3908,9 @@ optypes_t sma_query [] = {
 { "hficonglog",  get_hfi_cong_log,	    FALSE, "HFI congestion logs", FALSE, FALSE, FALSE, TRUE },
 { "hficongset",  get_hfi_cong_sett,     FALSE, "HFI congestion settings", FALSE },
 { "linfdb",      get_linfdb,            FALSE, "Switch linear FDB tables", FALSE,  FALSE, TRUE,  TRUE },
+{ "hierfdb",     get_hierfdb,           FALSE, "Switch hierarchical FDB tables", TRUE, TRUE, TRUE, FALSE, FALSE, TRUE },
+{ "hiercont",    get_hiercont,          FALSE, "Switch hierarchical control tables", TRUE, TRUE, FALSE, FALSE, FALSE, TRUE },
+{ "hieroverride",get_hieroverride,      FALSE, "Switch hierarchical override entries", TRUE, TRUE, FALSE, FALSE, FALSE, TRUE },
 { "mcfdb",       get_mcfdb,             FALSE, "Switch multicast FDB tables", TRUE,  FALSE, TRUE, TRUE },
 { "portgroup",   get_portgroup,         FALSE, "Adaptive Routing port groups", FALSE, FALSE, FALSE, TRUE},
 { "portgroupfdb",get_portgroupfdb,      FALSE, "Adaptive Routing port group FWD tables", FALSE,  FALSE, TRUE, TRUE },
@@ -2232,13 +3927,26 @@ optypes_t sma_query [] = {
 { "scvlt",	     get_scvlt_map,	        FALSE, "SC to VLt tables", TRUE, TRUE },
 { "scvlnt",	     get_scvlnt_map,        FALSE, "SC to VLnt tables", 	TRUE, TRUE },
 { "scvlr",	     get_scvlr_map,         FALSE, "SC to VLr tables", 	TRUE, TRUE },
+{ "sitscvlt",	 get_sitscvlt_map,	    FALSE, "Sit to SC to VLt tables", TRUE, TRUE },
+// name             func                    abridged description                              mflag mflag2 fflag bflag
+{ "vinfo",		 get_virt_info,		    FALSE, "IBTA Annex A18 VirtualizationInfo", FALSE },
+{ "vnodeinfo",	 get_vnode_info,	    FALSE, "IBTA Annex A18 VNodeInfo (VPort's VHCA info)", TRUE },
+{ "vnodedesc",	 get_vnode_desc,	    FALSE, "IBTA Annex A18 VNodeDescription (VPort's VHCA description)", TRUE },
+{ "vportinfo",	 get_vport_info,	    FALSE, "IBTA Annex A18 VPortInfo", TRUE },
+{ "vportguidinfo", get_vport_guid_info, FALSE, "IBTA Annex A18 VPortGUIDInfo", TRUE, FALSE, FALSE, TRUE },
+{ "vpkey",		 get_vport_pkey,	    FALSE, "IBTA Annex A18 VPortPartitionTable (VPort P-Key table)", TRUE, FALSE, FALSE, TRUE },
+{ "vportstate",	 get_vport_state,	    FALSE, "IBTA Annex A18 VPortState (summarized VPort PortState, per block)", FALSE, FALSE, FALSE, TRUE },
 { "sminfo",	     get_sm_info,	        FALSE, "SM info", FALSE },
 { "swaggr",      get_switch_aggr,       FALSE, "Node info and switch info", FALSE },
 { "swconglog",	 get_sw_cong_log,	    FALSE, "Switch congestion logs", FALSE, FALSE, FALSE, TRUE },
 { "swcongset",	 get_sw_cong_sett,	    FALSE, "Switch congestion settings", FALSE },
+{ "hficongctrlexch",get_hfi_cong_ctrl_exch,FALSE, "HFI congestion control exchange settings", FALSE, FALSE }, 
+{ "swcongexch",	 get_sw_cong_exch,	    FALSE, "Switch congestion exchange settings", TRUE, TRUE },
+{ "swtelemexch", get_sw_telem_exch,	    FALSE, "Switch telemetry exchange settings", TRUE, TRUE },
 { "swinfo",	     get_sw_info,	        TRUE,  "Switch info", FALSE },
 { "swportcong",  get_swport_cong_sett,  FALSE, "Switch congestion settings", FALSE, FALSE, FALSE, TRUE },
 { "vlarb",	     get_vlarb,	            FALSE, "VL arbitration tables", TRUE },
+{ "bwarb",	     get_bwarb,	            FALSE, "BW arbitration tables", TRUE, FALSE, FALSE, FALSE, TRUE },
 { "ibnodeinfo",	 get_ib_node_info,		FALSE, "IB node info", FALSE },
 { "ledinfo",	 get_led_info,		    FALSE, "Led Info", TRUE },
 { NULL }
@@ -2284,6 +3992,7 @@ void sma_Usage(boolean displayAbridged)
 	fprintf(stderr, "    -b b     display block or byte \"b\" of a larger table\n");
 	fprintf(stderr, "    -b b,c   display \"c\" blocks or bytes of data starting with block/byte \"b\"\n");
 	fprintf(stderr, "    -b ,c    display \"c\" blocks or bytes of data starting with block/byte 0\n");
+	fprintf(stderr, "    -t       display specific HFT table\n");
 
 	fprintf(stderr, "\nPossible output types (default is nodeinfo):\n");
 	i=0;
@@ -2302,7 +4011,13 @@ void sma_Usage(boolean displayAbridged)
 				if (sma_query[i].bflag) fprintf(stderr, " [-b %s]",
 					strcmp(sma_query[i].name, "cableinfo") == 0 ? "address[,length]" : "block[,count]");
 				if (sma_query[i].fflag) fprintf(stderr, " [-f flid]");
+				if (sma_query[i].tflag) fprintf(stderr, " [-t table]");
 				fprintf(stderr,"\n");
+			}
+			/* STL-73669: scvlr is not supported on current SuperNIC HFIs; see PR #2070 for the runtime capability check. */
+			/* TODO(STL-73669): remove strcmp gate + NOTE once any HFI implements scvlr */
+			if (strcmp(sma_query[i].name, "scvlr") == 0) {
+				fprintf(stderr, "         %-12s: NOTE: This output type is not supported for SuperNICs. Query a port that supports VLr instead.\n", " ");
 			}
 			fprintf(stderr,"\n");
 		}

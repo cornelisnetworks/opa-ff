@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -71,7 +72,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define					Q_GETVFFOCUSPORTS		20
 #define					Q_GETGROUPNODEINFO		21
 #define					Q_GETGROUPLINKINFO		22
-#define					Q_MAXQUERY				22
+#define					Q_GETPORTCOUNTERSG2		23
+#define					Q_MAXQUERY				23
 
 #define					MAX_VFABRIC_NAME		64		// from fm_xml.h
 
@@ -216,6 +218,8 @@ int getQueryType(char *outputString)
 		q = Q_CLRVFPORTCOUNTERS;
 	else if (strcasecmp(outputString, "vfFocusPorts") == 0)
 		q = Q_GETVFFOCUSPORTS;
+	else if (strcasecmp(outputString, "portCountersG2") == 0)
+		q = Q_GETPORTCOUNTERSG2;
 	else if (strcasecmp(outputString, "groupNodeInfo") == 0)
 		q = Q_GETGROUPNODEINFO;
 	else if (strcasecmp(outputString, "groupLinkInfo") == 0)
@@ -1239,24 +1243,80 @@ fail:
 	goto done;
 }
 
+/* Gen2 Attributes */
+static FSTATUS GetPortCountersG2(struct omgt_port *port, STL_LID nodeLid, uint8_t portNumber,
+	uint32_t deltaFlag, uint32_t userCntrsFlag, uint64 imageNumber, int32 imageOffset,
+	uint32 begin, uint32 end)
+{
+	FSTATUS	status = FERROR;
+	STL_PA_IMAGE_ID_DATA imageId = { 0 };
+	STL2_PORT_COUNTERS_G2 *response = NULL;
+
+	fprintf(stderr, "Getting Port Counters G2...\n");
+	imageId.imageNumber = end ? PACLIENT_IMAGE_TIMED : imageNumber;
+	imageId.imageOffset = imageOffset;
+	imageId.imageTime.absoluteTime = end;
+
+	if (begin) {
+		STL_PA_IMAGE_ID_DATA beginQuery = { 0 }, endQuery = { 0 };
+
+		beginQuery.imageNumber = PACLIENT_IMAGE_TIMED;
+		beginQuery.imageTime.absoluteTime = begin;
+
+		endQuery.imageNumber = end ? PACLIENT_IMAGE_TIMED : PACLIENT_IMAGE_CURRENT;
+		endQuery.imageTime.absoluteTime = end;
+
+		STL2_PORT_COUNTERS_G2 *beginCounters = NULL, *endCounters = NULL;
+
+		if ((beginCounters = iba_pa_single_mad_port_counters_g2_response_query(port, nodeLid,
+					portNumber, deltaFlag, userCntrsFlag, &beginQuery)) != NULL
+			&& (endCounters = iba_pa_single_mad_port_counters_g2_response_query(port, nodeLid,
+					portNumber, deltaFlag, userCntrsFlag, &endQuery)) != NULL) {
+
+			CounterSelectMask_t clearedCounters = DiffPACountersG2(endCounters, beginCounters, endCounters);
+			if (clearedCounters.AsReg32) {
+				char counterBuf[128];
+				FormatStlCounterSelectMask(counterBuf, clearedCounters);
+				fprintf(stderr, "Counters reset, reporting latest count: %s\n", counterBuf);
+			}
+			status = FSUCCESS;
+			PrintStlPAPortCountersG2(&g_dest, 0, endCounters, (uint32)nodeLid, (uint32)portNumber, 0);
+		} else {
+			fprintf(stderr, "Failed to receive GetPortCountersG2 response: %s\n", iba_pa_mad_status_msg(port));
+		}
+
+		if (endCounters)
+			MemoryDeallocate(endCounters);
+		if (beginCounters)
+			MemoryDeallocate(beginCounters);
+	} else if ((response = iba_pa_single_mad_port_counters_g2_response_query(port, nodeLid, portNumber, deltaFlag, userCntrsFlag, &imageId)) != NULL) {
+		status = FSUCCESS;
+		PrintStlPAPortCountersG2(&g_dest, 0, response, nodeLid, (uint32)portNumber, response->flags);
+	} else {
+		fprintf(stderr, "Failed to receive GetPortCountersG2 response: %s\n", iba_pa_mad_status_msg(port));
+	}
+
+	if (response)
+		MemoryDeallocate(response);
+	return status;
+}
 
 void usage(void)
 {
-	fprintf(stderr, "Usage: opapaquery [-v] [-h hfi|-b addr] [-p port] [-x gid] [-E] [-T ssl_params]\n"
-					"                  -o type [-g groupName] [-l nodeLid] [-P portNumber]\n"
+	fprintf(stderr, "Usage: opapaquery [-v] [-h hfi|-b addr] [-p port] [-x src_gid] [-E] [-T file]\n"
+					"                  -o type [-g groupName] [-l nodeLid] [-P portNumber] [--timeout timeout]\n"
 					"                  [-G nodeGuid] [-D nodeDesc] [-d delta] \n"
 					"                  [-j date_time] [-q date_time] [-U] [-s select]\n"
-					"                  [-d delta] [-j date_time] [-q date_time] [-U] [-s select]\n"
-					"                  [-f focus] [-S start] [-r range] [-n imgNum] [-O imgOff]\n"
+					"                  [-f focus] [-S start] [-r range] [-Q tuple] [-Z oper] [-n imgNum] [-O imgOff]\n"
 					"                  [-y imgTime] [-m moveImgNum] [-M moveImgOff] [-V vfName]\n");
-	fprintf(stderr, "    --help             - display this help text\n");
-	fprintf(stderr, "    -v/--verbose       - verbose output\n");
-	fprintf(stderr, "    -h/--hfi hfi       - hfi, numbered 1..n, 0= -p port will be a system wide\n");
-	fprintf(stderr, "                         port num (default is 0)\n");
-	fprintf(stderr, "    -b/--oob address   - Out-of-Band address of node running the FE. Can be\n"
+	fprintf(stderr, "    --help                    - display this help text\n");
+	fprintf(stderr, "    -v/--verbose              - verbose output\n");
+	fprintf(stderr, "    -h/--hfi hfi              - hfi, numbered 1..n, 0= -p port will be a system wide\n");
+	fprintf(stderr, "                                port num (default is 0)\n");
+	fprintf(stderr, "    -b/--oob address          - Out-of-Band address of node running the FE. Can be\n"
 					"                         either hostname, IPv4, or IPv6 address.\n"
 					"                         (default is \"%s\"\n", g_oob_address);
-	fprintf(stderr, "    -p/--port port     - port, \n"
+	fprintf(stderr, "    -p/--port port            - port, \n"
 					"                         In-band: numbered 1..n, 0=1st active (default\n"
 					"                         is 1st active)\n"
 					"                         Out-of-band: Port FE is listening on (default\n"
@@ -1266,25 +1326,25 @@ void usage(void)
 	fprintf(stderr, "    -E/--feEsm               - ESM FE\n");
 	fprintf(stderr, "    -T/--ssl-params file     - SSL/TLS parameters XML file\n"
 					"                               (default is \"%s\")\n", g_sslParmsFile);
-	fprintf(stderr, "    -o/--output        - output type, default is groupList\n");
-	fprintf(stderr, "    -g/--groupName     - group name for groupInfo query\n");
-	fprintf(stderr, "    -l/--lid           - lid of node\n");
-	fprintf(stderr, "    -P/--portNumber    - port number within node\n");
-	fprintf(stderr, "    --timeout          - timeout(response wait time) in ms, default is 1000ms\n");
-	fprintf(stderr, "    -G/--nodeGuid      - node GUID\n");
-	fprintf(stderr, "    -D/--nodeDesc      - node Description\n");
-	fprintf(stderr, "    -d/--delta         - delta flag for portCounters query - 0 or 1\n");
-	fprintf(stderr, "    -j/--begin date_time - obtain portCounters over interval\n");
-	fprintf(stderr, "                           beginning at date_time.\n");
-	fprintf(stderr, "    -q/--end date_time   - obtain portCounters over interval\n");
-	fprintf(stderr, "                           ending at date_time.\n");
-	fprintf(stderr, "                           For both -j and -q, date_time may be a time\n");
-	fprintf(stderr, "                           entered as HH:MM[:SS] or date as mm/dd/YYYY,\n");
-	fprintf(stderr, "                           dd.mm.YYYY, YYYY-mm-dd or date followed by time\n");
-	fprintf(stderr, "                           e.g. \"2016-07-04 14:40\". Relative times are\n");
-	fprintf(stderr, "                           taken as \"x [second|minute|hour|day](s) ago.\"\n");
-	fprintf(stderr, "    -U/--userCntrs     - user controlled counters flag for portCounters query\n");
-	fprintf(stderr, "    -s/--select        - 32-bit select flag for clearing port counters\n");
+	fprintf(stderr, "    -o/--output type         - output type, default is groupList\n");
+	fprintf(stderr, "    -g/--groupName groupName - group name for groupInfo query\n");
+	fprintf(stderr, "    -l/--lid nodeLid         - lid of node\n");
+	fprintf(stderr, "    -P/--portNumber portNumber - port number within node\n");
+	fprintf(stderr, "    --timeout timeout        - timeout(response wait time) in ms, default is 1000ms\n");
+	fprintf(stderr, "    -G/--nodeGuid nodeGuid   - node GUID\n");
+	fprintf(stderr, "    -D/--nodeDesc nodeDesc   - node Description\n");
+	fprintf(stderr, "    -d/--delta delta         - delta flag for portCounters query - 0 or 1\n");
+	fprintf(stderr, "    -j/--begin date_time     - obtain portCounters over interval\n");
+	fprintf(stderr, "                               beginning at date_time.\n");
+	fprintf(stderr, "    -q/--end date_time       - obtain portCounters over interval\n");
+	fprintf(stderr, "                               ending at date_time.\n");
+	fprintf(stderr, "                               For both -j and -q, date_time may be a time\n");
+	fprintf(stderr, "                               entered as HH:MM[:SS] or date as mm/dd/YYYY,\n");
+	fprintf(stderr, "                               dd.mm.YYYY, YYYY-mm-dd or date followed by time\n");
+	fprintf(stderr, "                               e.g. \"2016-07-04 14:40\". Relative times are\n");
+	fprintf(stderr, "                               taken as \"x [second|minute|hour|day](s) ago.\"\n");
+	fprintf(stderr, "    -U/--userCntrs           - user controlled counters flag for portCounters query\n");
+	fprintf(stderr, "    -s/--select select       - 32-bit select flag for clearing port counters\n");
 	fprintf(stderr, "         select bits for clrPortCounters (0 is least significant (rightmost))\n");
 	fprintf(stderr, "           mask        bit location \n");
 	fprintf(stderr, "           0x80000000  31     Xmit Data\n");
@@ -1315,7 +1375,7 @@ void usage(void)
 	fprintf(stderr, "           0x00000040   6     Link Error Downed\n");
 	fprintf(stderr, "           0x00000020   5     Uncorrectable Errors\n");
 	fprintf(stderr, " \n");
- 	fprintf(stderr, "         select bits for clrVfPortCounters (0 is least signficant (rightmost))\n");
+ 	fprintf(stderr, "         select bits for clrVfPortCounters (0 is least significant (rightmost))\n");
 	fprintf(stderr, "           mask        bit location \n");
 	fprintf(stderr, "           0x80000000  31     VLXmitData \n");
 	fprintf(stderr, "           0x40000000  30     VLRcvData \n");
@@ -1332,7 +1392,7 @@ void usage(void)
 	fprintf(stderr, "           0x00080000  19     VLRcvBubble \n");
 	fprintf(stderr, "           0x00040000  18     VLMarkFECN\n");
 	fprintf(stderr, "           Bits 17-0 reserved\n");
- 	fprintf(stderr, "     -f/--focus         - focus select value for getting focus ports\n");
+ 	fprintf(stderr, "     -f/--focus point    - focus select value for getting focus ports\n");
  	fprintf(stderr, "         focus select values:\n");
 	fprintf(stderr, "           unexpclrport  - lists unexpectedly cleared ports - LID ordered\n");          // STL_PA_SELECT_UNEXP_CLR_PORT         0x00010101
 	fprintf(stderr, "           norespport    - lists no response ports - LID ordered\n");                   // STL_PA_SELECT_NO_RESP_PORT    0x00010102
@@ -1351,30 +1411,30 @@ void usage(void)
 	fprintf(stderr, "           vfutillow     - sorted by utilization - lowest first\n");                   // STL_PA_SELECT_VF_UTIL_LOW          0x00020102
 	fprintf(stderr, "           vfcongestion  - sorted by congestion category - highest first\n");          // STL_PA_SELECT_CATEGORY_VF_CONG          0x00030007
 	fprintf(stderr, "           vfbubbles     - sorted by bubble category - highest first\n");              // STL_PA_SELECT_CATEGORY_VF_BUBBLE        0x00030008    
-	fprintf(stderr, "    -S/--start           - start of window for focus ports - should always be 0\n");
+	fprintf(stderr, "    -S/--start start     - start of window for focus ports - should always be 0\n");
 	fprintf(stderr, "                           for now\n");
-	fprintf(stderr, "    -r/--range           - size of window for focus ports list\n");
-	fprintf(stderr, "    -Q/--tuple           - a tuple that identifies a focus select value, comparator and argument\n");
+	fprintf(stderr, "    -r/--range range     - size of window for focus ports list\n");
+	fprintf(stderr, "    -Q/--tuple tuple     - a tuple that identifies a focus select value, comparator and argument\n");
 	fprintf(stderr, "                              in the form select:comparator:argument.  Up to 8 tuples may be specified as: -Q s1:c1:a1 -Q s2:c2:a2 ... -Q s8:c8:a8\n");
 	fprintf(stderr, "                              Valid focus select values are: utilization, pktrate, integrity, congestion, smacongestion, bubbles, security and routing\n");
 	fprintf(stderr, "                              Valid comparator values are: GT, GE, LT, LE\n");
 	fprintf(stderr, "                              Valid arguments are: any 64-bit value in hexadecimal or decimal.\n");
 	fprintf(stderr, "                              When specifying more than one tuple, a logical operator -Z/--operator must also be specified.\n");
-	fprintf(stderr, "    -Z/--operator         - a logical operator used to join the results of the specified tuples.\n");
+	fprintf(stderr, "    -Z/--operator oper   - a logical operator ('and' or 'or') used to join the results of the specified tuples.\n");
 	fprintf(stderr, "           and                - a port is returned if it meets all of the tuple filter criteria\n");
 	fprintf(stderr, "           or                 - a port is returned if it meets one or more of the tuple filter criteria\n");
-	fprintf(stderr, "    -n/--imgNum          - 64-bit image number \n");
-	fprintf(stderr, "    -O/--imgOff          - image offset \n");
-	fprintf(stderr, "    -y/--imgTime         - image time - may be used with imageinfo, groupInfo,\n");
+	fprintf(stderr, "    -n/--imgNum imgNum   - 64-bit image number \n");
+	fprintf(stderr, "    -O/--imgOff imgOff   - image offset \n");
+	fprintf(stderr, "    -y/--imgTime imgTime - image time - may be used with imageinfo, groupInfo,\n");
 	fprintf(stderr, "                           groupInfo, groupConfig, freezeImage, focusPorts,\n");
 	fprintf(stderr, "                           vfInfo, vfConfig, and vfFocusPorts. Will return\n");
 	fprintf(stderr, "                           closest image within image interval if possible.\n");
 	fprintf(stderr, "                           See --begin/--end above for format.\n");
-	fprintf(stderr, "    -m/--moveImgNum      - 64-bit image number - used with moveFreeze to move a\n");
-	fprintf(stderr, "                           freeze image\n");
-	fprintf(stderr, "    -M/--moveImgOff      - image offset - may be used with moveFreeze to move a\n");
-	fprintf(stderr, "                           freeze image\n");
-	fprintf(stderr, "    -V/--vfName          - VF name for vfInfo query\n");
+	fprintf(stderr, "    -m/--moveImgNum moveImgNum - 64-bit image number - used with moveFreeze to move a\n");
+	fprintf(stderr, "                                 freeze image\n");
+	fprintf(stderr, "    -M/--moveImgOff moveImgOff - image offset - may be used with moveFreeze to move a\n");
+	fprintf(stderr, "                                 freeze image\n");
+	fprintf(stderr, "    -V/--vfName vfName       - VF name for vfInfo query\n");
 	fprintf(stderr, "\n");
 	fprintf(stderr, "The -h and -p options permit a variety of selections:\n");
 	fprintf(stderr, "    -h 0       - 1st active port in system (this is the default)\n");
@@ -1400,6 +1460,8 @@ void usage(void)
 	fprintf(stderr, "                         is ignored\n");
 	fprintf(stderr, "    portCounters       - port counters of fabric port - requires -l (lid) and\n");
 	fprintf(stderr, "                         -P (port) options, -d (delta) is optional\n");
+	fprintf(stderr, "    portCountersG2     - port counters of fabric port that supports new gen2 counters\n");
+	fprintf(stderr, "                         requires -l (lid) and -P (port) options, -d (delta) is optional\n");
 	fprintf(stderr, "    clrPortCounters    - clear port counters of fabric port - requires -l (lid),\n");
 	fprintf(stderr, "                         -P (port), and -s (select) options\n");
 	fprintf(stderr, "    clrAllPortCounters - clear all port counters in fabric - requires -s\n");
@@ -1468,7 +1530,7 @@ void usage(void)
 	exit(2);
 }
 
-/* SSL Paramters XML parse code */
+/* SSL Parameters XML parse code */
 static void *sslParmsXmlParserStart(IXmlParserState_t *state, void *parent, const char **attr)
 {
 	struct omgt_ssl_params *sslParmsData = IXmlParserGetContext(state);
@@ -1516,7 +1578,7 @@ FSTATUS ParseSslParmsFile(const char *input_file, int g_verbose, struct omgt_ssl
 
 	return FSUCCESS;
 }
-/* END SSL Paramters XML parse code */
+/* END SSL Parameters XML parse code */
 
 typedef struct OutputFocusMap {
 	char *string;
@@ -2174,6 +2236,17 @@ int main(int argc, char ** argv)
 		}
 		break;
 
+	case Q_GETPORTCOUNTERSG2:
+		if (paCap.s.IsPortCountersG2Supported) {
+			fstatus = GetPortCountersG2(g_portHandle, g_nodeLid, g_portNumber, g_deltaFlag, g_userCntrsFlag, g_imageNumber, g_imageOffset, g_beginTime, g_endTime);
+			if (fstatus != FSUCCESS) {
+				fprintf(stderr, "opapaquery: failed to get port counters g2\n");
+			}
+			break;
+		} else {
+			fprintf(stderr, "opapaquery: port counters g2 not supported\n");
+			/* Gen2 counters not supported in PM/PA drop through to normal PortCounters query */
+		}
 
 	case Q_GETPORTCOUNTERS:
 		fstatus = GetPortCounters(g_portHandle, g_nodeLid, g_portNumber, g_deltaFlag, g_userCntrsFlag, g_imageNumber, g_imageOffset, g_beginTime, g_endTime);

@@ -1,316 +1,1014 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opafabricanalysis 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opafabricanalysis
-
-
+'\" t
+.\"     Title: opafabricanalysis
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAFABRICANALYSIS" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opafabricanalysis \- Analyzes an Omni\-Path fabric for health and configuration issues by checking components, links, and error counters against a saved baseline\&.
+.SH "SYNTAX"
+.HP \w'\fBopafabricanalysis\fR\ 'u
+\fBopafabricanalysis\fR [\-b|\-e] [\-s] [\-d\ \fIdir\fR] [\-c\ \fIfile\fR] [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-T\ \fItopology_input\fR]
+.SH "OPTIONS"
 .PP
-
-\fB(All)\fR
-Performs analysis of the fabric.
-.SH Syntax
-opafabricanalysis [-b|-e] [-s] [-d  \fIdir\fR] [-c  \fIfile\fR] [-t  \fIportsfile\fR]
-.br
-[-p  \fIports\fR]
-[-T  \fItopology\(ulinput\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--b
-
-Specifies the baseline mode. Default is compare/check mode.
-.TP 10
--e
-
-Evaluates health only. Default is compare/check mode.
-.TP 10
--s
-
-Saves history of failures (errors/differences).
-.TP 10
--d dir
-
-Specifies the top-level directory for saving baseline and history of failed checks. Default is /var/usr/lib/opa/analysis
-.TP 10
--c file
-
-Specifies the error thresholds config file.Default is /etc/opa/opamon.conf
-.TP 10
--t portsfile
-
-Specifies the file with list of local HFI ports used to access fabric(s) for analysis. Default is /etc/opa/ports
-.TP 10
--p ports
-
-Specifies the list of local HFI ports used to access fabrics for analysis.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-b
+.RS 4
+Specifies the baseline mode\&. Default is compare/check mode\&.
+.RE
+.PP
+\-e
+.RS 4
+Evaluates health only\&. Default is compare/check mode\&.
+.RE
+.PP
+\-s
+.RS 4
+Saves history of failures (errors/differences)\&.
+.RE
+.PP
+\-d \fIdir\fR
+.RS 4
+Specifies the top\-level directory for saving baseline and history of failed checks\&. Default is
+/var/usr/lib/opa/analysis\&.
+.RE
+.PP
+\-c \fIfile\fR
+.RS 4
+Specifies the error thresholds config file\&. Default is
+/etc/opa/opamon\&.conf\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-0:y
-Port \fIy\fR within system.
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
 .RE
-
-.TP 10
--T \fItopology\(ulinput\fR
-
-Specifies the name of topology input file to use. Any %P markers in this filename are replaced with the HFI:port being operated on (such as 0:0 or 1:2). Default is /etc/opa/topology.%P.xml. If -T NONE is specified, no topology input file is used. See
-\fIDetails\fR
+.RE
+.PP
+\-T \fItopology_input\fR
+.RS 4
+Specifies the name of the topology input file to use\&. Any
+%P
+markers in this filename are replaced with the
+HFI:port
+being operated on (such as
+0:0
+or
+1:2)\&. Default is
+/etc/opa/topology\&.%P\&.xml\&. If
+\-T NONE
+is specified, no topology input file is used\&. See
+Details
 and
-\fIopareport\fR
-for more information.
-.SH Example
+opareport
+for more information\&.opareport
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 opafabricanalysis
-.br
-
-opafabricanalysis -p \[aq]1:1 1:2 2:1 2:2\[aq]
+opafabricanalysis \-p \*(Aq1:1 1:2 2:1 2:2\*(Aq
+.fi
+.if n \{\
+.RE
+.\}
 .PP
 The fabric analysis tool checks the following:
-.IP \(bu
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Fabric links (both internal to switch chassis and external cables)
-.IP \(bu
-Fabric components (nodes, links, SMs, systems, and their SMA configuration)
-.IP \(bu
-Fabric PMA error counters and link speed mismatches
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Fabric components (nodes, links,
+SMs, systems, and their
+SMA
+configuration)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Fabric
+PMA
+error counters and link speed mismatches
+.RE
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
 .PP
-
-.B NOTE:
-The comparison includes components on the fabric. Therefore, operations such as shutting down a server cause the server to no longer appear on the fabric and are flagged as a fabric change or failure by opafabricanalysis.
-
-.SH Environment Variables
-
+The comparison includes components on the fabric\&. Therefore, operations such as shutting down a server cause the server to no longer appear on the fabric and are flagged as a fabric change or failure by
+opafabricanalysis\&.
+.sp .5v
+.RE
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-.TP 10
-\fBFF\(ulTOPOLOGY\(ulFILE\fR
-
-File containing topology\(ulinput (may have %P marker in filename), used in absence of -T.
-.TP 10
-\fBFF\(ulANALYSIS\(ulDIR\fR
-
-Top-level directory for baselines and failed health checks.
-.SH Details
-
 .PP
-For simple fabrics, the Intel(R) Omni-Path Fabric Suite FastFabric Toolset host is connected to a single fabric. By default, the first active port on the FastFabric Toolset host is used to analyze the fabric. However, in more complex fabrics, the FastFabric Toolset host may be connected to more than one fabric or subnet. In this case, you can specify the ports or HFIs to use with one of the following methods:
-.IP \(bu
-On the command line using the -p option.
-.IP \(bu
-In a file specified using the -t option.
-.IP \(bu
-Through the environment variables \fBPORTS\fR or \fBPORTS\(ulFILE\fR.
-.IP \(bu
-Using the \fBPORTS\(ulFILE\fR configuration option in opafastfabric.conf.
+\fIPORTS\fR
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p
+.RE
 .PP
-If the specified port does not exist or is empty, the first active port on the local system is used. In more complex configurations, you must specify the exact ports to use for all fabrics to be analyzed.
+\fIPORTS_FILE\fR
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p
+.RE
 .PP
-You can specify the topology\(ulinput file to be used with one of the following methods:
-.IP \(bu
-On the command line using the -T option.
-.IP \(bu
-In a file specified through the environment variable \fBFF\(ulTOPOLOGY\(ulFILE\fR.
-.IP \(bu
-Using the ff\(ultopology\(ulfile configuration option in opafastfabric.conf.
+\fIFF_TOPOLOGY_FILE\fR
+.RS 4
+File containing
+topology_input
+(may have
+%P
+marker in filename), used in absence of
+\-T
+.RE
 .PP
-If the specified file does not exist, no topology\(ulinput file is used. Alternately the filename can be specified as NONE to prevent use of an input file.
+\fIFF_ANALYSIS_DIR\fR
+.RS 4
+Top\-level directory for baselines and failed health checks
+.RE
+.SH "DETAILS"
 .PP
-For more information on topology\(ulinput, refer to
-\fIopareport\fR
-.
+For simple fabrics, the
+Omni\-Path
+Fabric Toolset host is connected to a single fabric\&. By default, the first active port on the
+FastFabric
+Toolset host is used to analyze the fabric\&. However, in more complex fabrics, the
+FastFabric
+Toolset host may be connected to more than one fabric or subnet\&. In this case, you can specify the ports or
+SuperNICs to use with one of the following methods:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+On the command line using the
+\-p
+option
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+In a file specified using the
+\-t
+option
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Through the environment variables
+\fIPORTS\fR
+or
+\fIPORTS_FILE\fR
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Using the
+\fIPORTS_FILE\fR
+configuration option in
+opafastfabric\&.conf
+.RE
 .PP
-By default, the error analysis includes PMA counters and slow links (that is, links running below enabled speeds). You can change this using the \fBFF\(ulFABRIC\(ulHEALTH\fR configuration parameter in opafastfabric.conf. This parameter specifies the opareport options and reports to be used for the health analysis. It also can specify the PMA counter clearing behavior (-I \fIseconds\fR, -C, or none at all).
+If the specified port does not exist or is empty, the first active port on the local system is used\&. In more complex configurations, you must specify the exact ports to use for all fabrics to be analyzed\&.
 .PP
-When a topology\(ulinput file is used, it can also be useful to extend \fBFF\(ulFABRIC\(ulHEALTH\fR to include fabric topology verification options such as -o verifylinks.
+You can specify the
+topology_input
+file to be used with one of the following methods:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+On the command line using the
+\-T
+option
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+In a file specified through the environment variable
+\fIFF_TOPOLOGY_FILE\fR
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Using the
+ff_topology_file
+configuration option in
+opafastfabric\&.conf
+.RE
 .PP
-The thresholds for PMA counter analysis default to /etc/opa/opamon.conf. However, you can specify an alternate configuration file for thresholds using the -c option. The opamon.si.conf file can also be used to check for any non-zero values for signal integrity (SI) counters.
+If the specified file does not exist, no
+topology_input
+file is used\&. Alternatively the filename can be specified as
+NONE
+to prevent the use of an input file\&.
 .PP
-All files generated by opafabricanalysis start with fabric in their file name. This is followed by the port selection option identifying the port used for the analysis. Default is 0:0.
+For more information on
+topology_input, refer to
+opareport\&.opareport
 .PP
-The opafabricanalysis tool generates files such as the following within FF\(ulANALYSIS\(ulDIR :
+By default, the error analysis includes PMA counters and slow links (that is, links running below enabled speeds)\&. You can change this using the
+\fIFF_FABRIC_HEALTH\fR
+configuration parameter in
+opafastfabric\&.conf\&. This parameter specifies the
+opareport
+options and reports to be used for the health analysis\&. It also can specify the PMA counter clearing behavior (\-I \fIseconds\fR,
+\-C, or none at all)\&.
 .PP
-
-\fBHealth Check\fR
-
-.IP \(bu
-latest/fabric.0:0.errors stdout of opareport for errors encountered during fabric error analysis.
-
-.IP \(bu
-latest/fabric.0.0.errors.stderr stderr of opareport during fabric error analysis.
-
+When a
+topology_input
+file is used, it can also be useful to extend
+\fIFF_FABRIC_HEALTH\fR
+to include fabric topology verification options such as
+\-o verifylinks\&.
 .PP
-
+The thresholds for PMA counter analysis default to
+/etc/opa/opamon\&.conf\&. However, you can specify an alternate configuration file for thresholds using the
+\-c
+option\&. The
+opamon\&.si\&.conf
+file can also be used to check for any non\-zero values for signal integrity (SI) counters\&.
+.PP
+All files generated by
+opafabricanalysis
+start with
+fabric
+in their file name\&. This is followed by the port selection option identifying the port used for the analysis\&. Default is
+0:0\&.
+.PP
+The
+opafabricanalysis
+tool generates files such as the following within
+FF_ANALYSIS_DIR:
+.PP
+\fBHealth Check \fR
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.errors
+.sp
+stdout
+of
+opareport
+for errors encountered during fabric error analysis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0\&.0\&.errors\&.stderr
+.sp
+stderr
+of
+opareport
+during fabric error analysis
+.RE
+.PP
 \fBBaseline\fR
-
 .PP
-During a baseline run, the following files are also created in FF\(ulANALYSIS\(ulDIR/latest.
-.IP \(bu
-baseline/fabric.0:0.snapshot.xml opareport snapshot of complete fabric components and SMA configuration.
-
-.IP \(bu
-baseline/fabric.0:0.comps opareport summary of fabric components and basic SMA configuration.
-
-.IP \(bu
-baseline/fabric.0.0.links opareport summary of internal and external links.
-
+During a baseline run, the following files are also created in
+FF_ANALYSIS_DIR/latest\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/fabric\&.0:0\&.snapshot\&.xml
+.sp
+opareport
+snapshot of complete fabric components and SMA configuration
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/fabric\&.0:0\&.comps
+.sp
+opareport
+summary of fabric components and basic SMA configuration
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+baseline/fabric\&.0\&.0\&.links
+.sp
+opareport
+summary of internal and external links
+.RE
 .PP
-
 \fBFull Analysis\fR
-
-.IP \(bu
-latest/fabric.0:0.snapshot.xml opareport snapshot of complete fabric components and SMA configuration.
-
-.IP \(bu
-latest/fabric.0:0.snapshot.stderr stderr of opareport during snapshot.
-
-.IP \(bu
-latest/fabric.0:0.errors stdout of opareport for errors encountered during fabric error analysis.
-
-.IP \(bu
-latest/fabric.0.0.errors.stderr stderr of opareport during fabric error analysis.
-
-.IP \(bu
-latest/fabric.0:0.comps stdout of opareport for fabric components and SMA configuration.
-
-.IP \(bu
-latest/fabric.0:0.comps.stderr stderr of opareport for fabric components.
-
-.IP \(bu
-latest/fabric.0:0.comps.diff diff of baseline and latest fabric components.
-
-.IP \(bu
-latest/fabric.0:0.links stdout of opareport summary of internal and external links.
-
-.IP \(bu
-latest/fabric.0:0.links.stderr stderr of opareport summary of internal and external links.
-
-.IP \(bu
-latest/fabric.0:0.links.diff diff of baseline and latest fabric internal and external links.
-
-.IP \(bu
-latest/fabric.0:0.links.changes.stderr stderr of opareport comparison of links.
-
-.IP \(bu
-latest/fabric.0:0.links.changes opareport comparison of links against baseline. This is typically easier to read than the links.diff file and contains the same information.
-
-.IP \(bu
-latest/fabric.0:0.comps.changes.stderr stderr of opareport comparison of components.
-
-.IP \(bu
-latest/fabric.0:0.comps.changes opareport comparison of components against baseline. This is typically easier to read than the comps.diff file and contains the same information.
-
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.snapshot\&.xml
+.sp
+opareport
+snapshot of complete fabric components and SMA configuration
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.snapshot\&.stderr
+.sp
+stderr
+of
+opareport
+during snapshot
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.errors
+.sp
+stdout
+of
+opareport
+for errors encountered during fabric error analysis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0\&.0\&.errors\&.stderr
+.sp
+stderr
+of
+opareport
+during fabric error analysis
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.comps
+.sp
+stdout
+of
+opareport
+for fabric components and SMA configuration
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.comps\&.stderr
+.sp
+stderr
+of
+opareport
+for fabric components
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.comps\&.diff
+.sp
+diff
+of baseline and latest fabric components
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.links
+.sp
+stdout
+of
+opareport
+summary of internal and external links
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.links\&.stderr
+.sp
+stderr
+of
+opareport
+summary of internal and external links
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.links\&.diff
+.sp
+diff
+of baseline and latest fabric internal and external links
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.links\&.changes\&.stderr
+.sp
+stderr
+of
+opareport
+comparison of links
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.links\&.changes
+.sp
+opareport
+comparison of links against baseline\&. This is typically easier to read than the
+links\&.diff
+file and contains the same information\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.comps\&.changes\&.stderr
+.sp
+stderr
+of
+opareport
+comparison of components
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+latest/fabric\&.0:0\&.comps\&.changes
+.sp
+opareport
+comparison of components against baseline\&. This is typically easier to read than the
+comps\&.diff
+file and contains the same information\&.
+.RE
 .PP
-The .diff and .changes files are only created if differences are detected.
+The
+\&.diff
+and
+\&.changes
+files are only created if differences are detected\&.
 .PP
-If the -s option is used and failures are detected, files related to the checks that failed are also copied to the time-stamped directory name under FF\(ulANALYSIS\(ulDIR.
-.SH Fabric Items Checked Against the Baseline
-
+If the
+\-s
+option is used and failures are detected, files related to the checks that failed are also copied to the time\-stamped directory name under
+FF_ANALYSIS_DIR\&.
+.SS "Fabric Items Checked Against the Baseline"
 .PP
-Based on opareport -o links:
-.IP \(bu
+Based on
+opareport \-o links:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Unconnected/down/missing cables
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Added/moved cables
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes in link width and speed
-.IP \(bu
-Changes to Node GUIDs in fabric (replacement of HFI or Switch hardware)
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes to Node
+GUIDs in fabric (replacement of
+SuperNIC
+or Switch hardware)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Adding/Removing Nodes [FI, Virtual FIs, Virtual Switches, Physical Switches, Physical Switch internal switching cards (leaf/spine)]
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes to server or switch names
+.RE
 .PP
-Based on opareport -o comps:
-.IP \(bu
+Based on
+opareport \-o comps:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Overlap with items from links report
-.IP \(bu
-Changes in port MTU, LMC, number of VLs
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes in port
+MTU,
+LMC, number of
+VLs
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes in port speed/width enabled or supported
-.IP \(bu
-Changes in HFI or switch device IDs/revisions/VendorID (for example, ASIC hardware changes)
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Changes in
+SuperNIC
+or switch device IDs/revisions/VendorID (for example,
+ASIC
+hardware changes)
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes in port Capability mask (which features/agents run on port/server)
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes to ErrorLimits and PKey enforcement per port
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Changes to IOUs/IOCs/IOC Services provided
-
-
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+Only applicable if IOUs are in the fabric (such as Virtual IO cards, native storage, and others)\&.
+.sp .5v
+.RE
+.RE
 .PP
-Location (port, node) and number of SMs in fabric. Includes:
-.IP \(bu
+Location (port, node) and number of SMs in fabric\&. Includes:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Primary and backups
-.IP \(bu
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
 Configured priority for SM
-.SH Fabric Items Also Checked During Health Check
-
+.RE
+.SS "Fabric Items Also Checked During Health Check"
 .PP
-Based on opareport -s -C -o errors -o slowlinks:
-.IP \(bu
-PMA error counters on all Intel(R) Omni-Path Fabric ports (HFI, switch external and switch internal) checked against configurable thresholds.
-.IP \(bu
-Counters are cleared each time a health check is run. Each health check reflects a counter delta since last health check.
-.IP \(bu
-Typically identifies potential fabric errors, such as symbol errors.
-.IP \(bu
-May also identify transient congestion, depending on the counters that are monitored.
-.IP \(bu
-Link active speed/width as compared to Enabled speed.
-.IP \(bu
-Identifies links whose active speed/width is < min (enabled speed/width on each side of link).
-.IP \(bu
-This typically reflects bad cables or bad ports or poor connections.
-.IP \(bu
-Side effect is the verification of SA health.
+Based on
+opareport \-s \-C \-o errors \-o slowlinks:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+PMA
+error counters on all
+Omni\-Path
+Fabric ports (SuperNIC, switch external and switch internal) checked against configurable thresholds\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Counters are cleared each time a health check is run\&. Each health check reflects a counter delta since the last health check\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Typically identifies potential fabric errors, such as symbol errors\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+May also identify transient congestion, depending on the counters that are monitored\&.
+.RE
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Link active speed/width as compared to Enabled speed\&.
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Identifies links whose active speed/width is < min (enabled speed/width on each side of link)\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+This typically reflects bad cables or bad ports or poor connections\&.
+.RE
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Side effect is the verification of
+SA
+health\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

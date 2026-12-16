@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -57,7 +58,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define USE_ABS_IMAGENUM 1	// use imageNumber returned in a PA query
 						//as opposed to Live=0 with decreasing offset as walk
 						// Abs image number avoids definition of live-offset
-						// changing due to new PM sweeps occuring mid query
+						// changing due to new PM sweeps occurring mid query
 						// recommend 1
 #define COMPUTE_DELTA 1	// manually compute counter delta using Get PortCounter
 						// absolute.  Works around a PM disk image cache thrash
@@ -735,7 +736,7 @@ static void PrintFocusPorts(uint32 select,
 
 	switch (select) {
 	case STL_PA_SELECT_CATEGORY_INTEG:
-	// HEADING: LinkQualityIndicator;UncorectableErrors;LinkDowned;NumLanesDown;RcvErrors;ExcessiveBufferOverruns;FMConfigErrors;LinkErrorRecovery;LocalLinkIntegrity
+	// HEADING: LinkQualityIndicator;UncorrectableErrors;LinkDowned;NumLanesDown;RcvErrors;ExcessiveBufferOverruns;FMConfigErrors;LinkErrorRecovery;LocalLinkIntegrity
 			printf("%u;%u;%u;%u;%lu;%lu;%lu;%u;%lu",
 		   		pCounters->lq.s.linkQualityIndicator,
 		   		pCounters->uncorrectableErrors,
@@ -756,7 +757,7 @@ static void PrintFocusPorts(uint32 select,
 			} else {
 				printf(";%.*s;%u;",
 					(int)(unsigned)sizeof(pFocusPort->neighborNodeDesc), pFocusPort->neighborNodeDesc,
-			// HEADING: LinkQualityIndicator;UncorectableErrors;LinkDowned;NumLanesDown;RcvErrors;ExcessiveBufferOverruns;FMConfigErrors;LinkErrorRecovery;LocalLinkIntegrity
+			// HEADING: LinkQualityIndicator;UncorrectableErrors;LinkDowned;NumLanesDown;RcvErrors;ExcessiveBufferOverruns;FMConfigErrors;LinkErrorRecovery;LocalLinkIntegrity
 					pFocusPort->neighborPortNumber);
 			}
 			printf("%u;%u;%u;%u;%lu;%lu;%lu;%u;%lu",
@@ -1729,7 +1730,7 @@ exit:
 // - allow a -o option to cause output to be similar to:
 // opaextracterror - 1 line per port, error counters only
 // opaextractperf - 1 line per port, all counters
-// opaextractsat - 1 line per linke, LQI and cable/link info (no)
+// opaextractsat - 1 line per link, LQI and cable/link info (no)
 // opaextrastat2 - 1 line per link, link info and all counters per port
 //
 // focus could limit to ports with non-zero for that focus

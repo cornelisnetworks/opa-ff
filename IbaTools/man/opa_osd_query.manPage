@@ -1,82 +1,201 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opa\(ulosd\(ulquery 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opa\(ulosd\(ulquery
-
-
-.PP
-Queries the opasadb for path records. This tool allows you to create an arbitrary path query and view the result.
-.SH Syntax
-opa\(ulosd\(ulquery [-v | -verbose] | [-s | --slid] | [-d | --dlid] | [-S |
+'\" t
+.\"     Title: opa_osd_query
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPA_OSD_QUERY" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opa_osd_query \- \fB(OPA100 only) \fRQueries the opasadb for path records\&. This tool allows you to create an arbitrary path query and view the result\&.
+.SH "SYNTAX"
+.HP \w'\fBopa_osd_query\fR\ 'u
+\fBopa_osd_query\fR [\fIoptions\fR] [\-v\ \fIarg\fR] [\-s\ \fIarg\fR] [\-d\ \fIarg\fR] [\-S\ \fIarg\fR] [\-D\ \fIarg\fR] [\-k\ \fIarg\fR] [\-i\ \fIarg\fR] [\-h\ \fIarg\fR] [\-p\ \fIarg\fR]
+.SH "OPTIONS"
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
---sgid] |
-[-D | --dgid]| [-k | --pkey] | [-i | --sid] | [-h | --hfi] |
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-[-p | --port]
-.SH Options
-
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+All arguments are optional, but ill\-formed queries can be expected to fail\&. You must provide at least a pair of
+LIDs or a pair of
+GIDs\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+The mixing of
+LIDs and
+GIDs in a query is not permitted\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+SID
+or
+PKey
+can be provided, but not both\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+If you have multiple
+SuperNICs, the same
+LID
+can appear on more than one
+SuperNIC, therefore you must specify which
+SuperNIC
+to use when searching by
+LIDs\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Numbers can be decimal, hex, or octal\&.
+.RE
+.sp .5v
+.RE
 .PP
-
-.B NOTE:
-
-.IP \(bu
-All arguments are optional, but ill-formed queries can be expected to fail. You must provide at least a pair of LIDs or a pair of GIDs.
-.IP \(bu
-The mixing of lids and gids in a query is not permitted.
-.IP \(bu
-SID or PKey can be provided, but not both.
-.IP \(bu
-If you have multiple HFIs, the same LID can appear on more than one HFI, therefore you must specify which HFI to use when searching by LIDs.
-.IP \(bu
-Numbers can be in decimal, hex, or octal.
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--v/--verbose \fIarg\fR
-
-Sets debugging level. Range is 1 - 7.
-
-.TP 10
--s/--slid \fIarg\fR
-
-Specifies source LID.
-.TP 10
--d/--dlid \fIarg\fR
-
-Specifies destination LID.
-.TP 10
--S/--sgid \fIarg\fR
-
-Specifies source GID in GID format (0x00000000:0x00000000) or in Inet6 format (x:x:x:x:x:x:x:x).
-.TP 10
--D/--dgid \fIarg\fR
-
-Specifies destination GID in GID format (0x00000000:0x00000000) or in Inet6 format (x:x:x:x:x:x:x:x).
-.TP 10
--k/--pkey \fIarg\fR
-
-Specifies partition key.
-.TP 10
--i/--sid \fIarg\fR
-
-Specifies service ID.
-.TP 10
--h/--hfi \fIarg\fR
-
-Specifies the HFI to use. Default is first HFI. The HFI can be identified by name, for example, hfi1\(ul0 or by number, for example, 1, 2, 3, ... .
-.TP 10
--p/--port \fIarg\fR
-
-Specifies the port to use. Default is first port.
-.SH Example
-opa\(ulosd\(ulquery -s2 -d4
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-v/\-\-verbose \fIarg\fR
+.RS 4
+Sets debugging level\&. Range is 1 \- 7\&.
+.RE
+.PP
+\-s/\-\-slid \fIarg\fR
+.RS 4
+Specifies source
+LID\&.
+.RE
+.PP
+\-d/\-\-dlid \fIarg\fR
+.RS 4
+Specifies destination
+LID\&.
+.RE
+.PP
+\-S/\-\-sgid \fIarg\fR
+.RS 4
+Specifies source
+GID
+in
+GID
+format (0x00000000:0x00000000) or in Inet6 format (x:x:x:x:x:x:x:x)\&.
+.RE
+.PP
+\-D/\-\-dgid \fIarg\fR
+.RS 4
+Specifies destination
+GID
+in
+GID
+format (0x00000000:0x00000000) or in Inet6 format (x:x:x:x:x:x:x:x)\&.
+.RE
+.PP
+\-k/\-\-pkey \fIarg\fR
+.RS 4
+Specifies partition key\&.
+.RE
+.PP
+\-i/\-\-sid \fIarg\fR
+.RS 4
+Specifies service ID\&.
+.RE
+.PP
+\-h/\-\-hfi \fIarg\fR
+.RS 4
+Specifies the
+SuperNIC
+to use\&. Default is first
+SuperNIC\&. The
+SuperNIC
+can be identified by name, for example,
+hfi1_0
+or by number, for example,
+1, 2, 3, \&.\&.\&.\&.
+.RE
+.PP
+\-p/\-\-port \fIarg\fR
+.RS 4
+Specifies the port to use\&. Default is first port\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opa_osd_query \-s2 \-d4
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

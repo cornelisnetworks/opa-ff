@@ -1,45 +1,68 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaxmlindent 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaxmlindent
-
-
+'\" t
+.\"     Title: opaxmlindent
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAXMLINDENT" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaxmlindent \- \fB(OPA100 only) \fRUse this command to reformat files for easier reading and review, also to reformat a file for easy comparison with diff\&.
+.SH "SYNTAX"
+.HP \w'\fBopaxmlindent\fR\ 'u
+\fBopaxmlindent\fR [\-t|\-k] [\-i\ \fIindent\fR] [\fIinput_file\fR]
+.SH "DESCRIPTION"
 .PP
-
-\fB(Linux)\fR
-Takes well-formed XML as input, filters out comments, and generates a uniformly-indented equivalent XML file. Use opaxmlindent to reformat files for easier reading and review, also to reformat a file for easy comparison with diff.
-.SH Syntax
-opaxmlindent [-t|-k] [-i  \fIindent\fR] [ \fIinput\(ulfile\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--t
-
-Trims leading and trailing whitespace in tag contents.
-
-.TP 10
--k
-
-In tags with purely whitespace that contain newlines, keeps newlines as-is. Default is to format as an empty list.
-
-.TP 10
--i \fIindent\fR
-
-Sets indentation to use per level. Default is 4.
-
-.TP 10
-\fIinput\(ulfile\fR
-
-Specifies the XML file to read. Default is stdin.
+Takes well\-formed XML as input, filters out comments, and generates a uniformly\-indented equivalent XML file\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-t
+.RS 4
+Trims leading and trailing whitespace in tag contents\&.
+.RE
+.PP
+\-k
+.RS 4
+In tags with purely whitespace that contain newlines, keeps newlines as\-is\&. Default is to format as an empty list\&.
+.RE
+.PP
+\-i \fIindent\fR
+.RS 4
+Sets indentation to use per level\&. Default is 4\&.
+.RE
+.PP
+\fIinput_file\fR
+.RS 4
+Specifies the XML file to read\&. Default is
+stdin\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

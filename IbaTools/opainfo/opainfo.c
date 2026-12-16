@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -139,6 +140,8 @@ FSTATUS get_local_stl_port_info( IN struct omgt_port *portHandle,
 						   OUT STL_SMP* smp )
 {
 	FSTATUS status;
+	uint8_t port_num;
+	(void)omgt_port_get_hfi_port_num(portHandle, &port_num);
 
 	if (g_verbose) {
 		VRBSE_PRINT("Sending Get(PortInfo) to hfi:port %s\n",
@@ -148,7 +151,7 @@ FSTATUS get_local_stl_port_info( IN struct omgt_port *portHandle,
 	MemoryClear(smp, sizeof(*smp));
 	
 	status = perform_local_stl_sma_query(portHandle,
-							STL_MCLASS_ATTRIB_ID_PORT_INFO, 1<<24, smp);
+							STL_MCLASS_ATTRIB_ID_PORT_INFO, (1<<24) | port_num, smp);
 	BSWAP_STL_PORT_INFO((STL_PORT_INFO*)stl_get_smp_data(smp));
 	return status;
 }
@@ -158,6 +161,8 @@ FSTATUS get_local_stl_cable_info ( IN struct omgt_port *portHandle,
 							 OUT STL_SMP* smp )
 {
 	FSTATUS status;
+	uint8_t port_num;
+	(void)omgt_port_get_hfi_port_num(portHandle, &port_num);
 
 	if (g_verbose) {
 		VRBSE_PRINT("Sending Get(CableInfo) to hfi:port %s\n",
@@ -167,7 +172,7 @@ FSTATUS get_local_stl_cable_info ( IN struct omgt_port *portHandle,
 
 	status = perform_local_stl_sma_query(portHandle,
 							STL_MCLASS_ATTRIB_ID_CABLE_INFO,
-							(cabaddr & 0x7ff)<<19 | (STL_CABLE_INFO_MAXLEN)<<13,
+							((cabaddr & 0x7ff)<<19 | (STL_CABLE_INFO_MAXLEN)<<13 | port_num),
 							smp);
 	BSWAP_STL_CABLE_INFO((STL_CABLE_INFO*)stl_get_smp_data(smp));
 
@@ -214,9 +219,13 @@ FSTATUS perform_local_stl_pma_query( IN struct omgt_port *portHandle,
 		size_t send_size = STL_GS_HDRSIZE + sizeof(STL_PORT_STATUS_REQ);
 		status = omgt_send_recv_mad_no_alloc(portHandle, (uint8_t *)mad, send_size, &addr,
 										(uint8_t *)mad, &recv_size, RESP_WAIT_TIME, MAD_ATTEMPTS-1);
-		if (FSUCCESS != status)
-			fprintf(stderr, "opainfo: MAD failed on hfi:port %s with Status: %s\n",
-							get_port_name(portHandle), iba_fstatus_msg(status));
+		if (FSUCCESS != status) {
+			// Depending upon the physical state of the port (i.e., CPORT, etc.), the
+			// PMA might not be fully operational.
+			if (g_verbose || FNOT_DONE != status)
+				fprintf(stderr, "opainfo: MAD failed on hfi:port %s with Status: %s\n",
+								get_port_name(portHandle), iba_fstatus_msg(status));
+		}
 
 	}
 	BSWAP_MAD_HEADER((MAD*)mad);
@@ -358,7 +367,7 @@ int main(int argc, char *argv[])
 	STL_PERF_MAD madPortStatusRsp;
 	STL_PORT_INFO* pPortInfo;
 	int have_cableinfo;
-	STL_PORT_STATUS_RSP *pPortStatusRsp = 0;
+	STL_PORT_STATUS_RSP *pPortStatusRsp = NULL;
     struct omgt_port     *portHandle = NULL;
 
 	while (-1 != (c = getopt_long(argc,argv, "h:p:o:d:gvs:", options, &index)))
@@ -502,8 +511,12 @@ int main(int argc, char *argv[])
 		g_pm_sl = pm_sl;
 		fstatus = get_local_stl_port_status(portHandle, &madPortStatusRsp); 
 		if (FSUCCESS != fstatus) {
-			fprintf(stderr, "opainfo: Failed to get PMA Port Status for hfi:port %s\n", 
-					get_port_name(portHandle));
+			// Depending upon the physical state of the port (i.e., CPORT, etc.), the
+			// PMA might not be fully operational.
+			if (g_verbose || FNOT_DONE != fstatus) {
+				fprintf(stderr, "opainfo: Failed to get PMA Port Status for hfi:port %s\n", 
+						get_port_name(portHandle));
+			}
 			pPortStatusRsp = NULL;
 		} else  {
 			pPortStatusRsp = (STL_PORT_STATUS_RSP *)&(madPortStatusRsp.PerfData);

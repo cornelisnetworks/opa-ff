@@ -1,0 +1,2 @@
+#package	srpm	specfile	srcdir	tarfile	otherfiles
+opa-scripts	opa-scripts-1.0-0.src.rpm	opa-scripts.spec	opa-scripts-1.0	opa-scripts-1.0.tar.gz	

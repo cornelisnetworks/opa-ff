@@ -1,184 +1,207 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaconfig 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaconfig
-
-
-.PP
-
-\fB(Switch and Host)\fR
-Configures the Intel(R) Omni-Path Software through command line interface or TUI menus.
-.SH Syntax
-opaconfig [-G] [-v|-vv] [-u|-s|-e  \fIcomp\fR] [-E \fIcomp\fR] [-D  \fIcomp\fR]
-.br
-
-[--user\(ulqueries|--no\(uluser\(ulqueries] [--answer  \fIkeyword=value\fR]
+'\" t
+.\"     Title: opaconfig
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPACONFIG" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaconfig \- \fB(OPA100 only) \fRConfigures the OPX Software through command line interface or TUI menus\&.
+.SH "SYNTAX"
+.HP \w'\fBopaconfig\fR\ 'u
+\fBopaconfig\fR [\-G] [\-v|\-vv] [\-u|\-s|\-e\ \fIcomp\fR] [\-E\ \fIcomp\fR] [\-D\ \fIcomp\fR] [\-\-user_queries|\-\-no_user_queries] [\-\-answer\ \fIkeyword=value\fR]
 .PP
 or
-.br
-opaconfig -C
+.HP \w'\fBopaconfig\fR\ 'u
+\fBopaconfig\fR \-C
 .PP
 or
-.br
-opaconfig -V
-.SH Options
-
-.TP 10
+.HP \w'\fBopaconfig\fR\ 'u
+\fBopaconfig\fR \-V
+.SH "OPTIONS"
+.PP
 No option
-
-Starts the Intel(R) Omni-Path Software TUI.
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--G
-
-Installs GPU Direct components (must have NVidia drivers installed).
-
-.TP 10
--v
-
-Specifies verbose logging.
-
-.TP 10
--vv
-
-Specifies very verbose debug logging.
-
-.TP 10
--u
-
-Uninstalls all ULPs and drivers with default options.
-
-.TP 10
--s
-
-Enables autostart for all installed drivers.
-
-.TP 10
--e \fIcomp\fR
-
-Uninstalls the given component with default options. This option can appear more than once on the command line.
-
-.TP 10
--E \fIcomp\fR
-
-Enables autostart of a given component. This option can appear with -D or more than once on the command line.
-
-.TP 10
--D \fIcomp\fR
-
-Disables autostart of given component. This option can appear with -E or more than once on the command line.
-
-.TP 10
--C
-
-Outputs list of supported components.
-
-.IP
-
+.RS 4
+Starts the
+OPX Software
+TUI\&.
+.RE
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-G
+.RS 4
+Installs GPU Direct components (must have NVIDIA drivers installed)\&.
+.RE
+.PP
+\-v
+.RS 4
+Specifies verbose logging\&.
+.RE
+.PP
+\-vv
+.RS 4
+Specifies very verbose debug logging\&.
+.RE
+.PP
+\-u
+.RS 4
+Uninstalls all
+ULPs and drivers with default options\&.
+.RE
+.PP
+\-s
+.RS 4
+Enables autostart for all installed drivers\&.
+.RE
+.PP
+\-e \fIcomp\fR
+.RS 4
+Uninstalls the given component with default options\&. This option can appear more than once on the command line\&.
+.RE
+.PP
+\-E \fIcomp\fR
+.RS 4
+Enables autostart of a given component\&. This option can appear with
+\-D
+or more than once on the command line\&.
+.RE
+.PP
+\-D \fIcomp\fR
+.RS 4
+Disables autostart of given component\&. This option can appear with
+\-E
+or more than once on the command line\&.
+.RE
+.PP
+\-C
+.RS 4
+Outputs list of supported components\&.
+.sp
 \fBNOTE:\fR
-Supported components may vary according to OS. Refer to
-\fIIntel(R) Omni-Path Fabric Software Release Notes\fR
-
-, OS RPMs Installation Prerequisites for the list of components by supported OS.
-.IP
-Supported components include: opa\(ulstack oftools intel\(ulhfi opa\(ulstack\(uldev delta\(ulipoib opamgt\(ulsdk mvapich2\(ulgcc\(ulhfi openmpi\(ulgcc\(ulhfi openmpi\(ulgcc\(ulcuda\(ulhfi sandiashmem mpisrc delta\(uldebug
-.IP
-Supported components when using command on a Management Node with Intel(R) Omni-Path Fabric Suite installed, include: fastfabric opafm
-.IP
-Supported component name aliases include: opa ipoib mpi psm\(ulmpi verbs\(ulmpi pgas opadev
-.IP
-Additional component names allowed for -E and -D options: ibacm rdma\(ulndd delta\(ulsrp delta\(ulsrpt
-.TP 10
--V
-
-Outputs version.
-
-.TP 10
---user\(ulqueries
-
-Permits non-root users to query the fabric (Default).
-
-.TP 10
---no\(uluser\(ulqueries
-
-Prohibits non-root users from querying the fabric.
-
-.TP 10
---answer \fIkeyword=value\fR
-
-Provides an answer to a question that may occur during the operation. Answers to questions not asked are ignored. Invalid answers result in prompting for interactive installs, or using default options for non-interactive installs.
-
-.IP
-
+Supported components may vary according to OS\&.
+.sp
+Supported components include:
+opa_stack oftools intel_hfi opa_stack_dev delta_ipoib opamgt_sdk mvapich2_gcc_hfi openmpi_gcc_hfi openmpi_gcc_cuda_hfi mpisrc delta_debug
+.sp
+Supported components when using command on a Management Node with
+OPX Software
+installed include:
+fastfabric opafm
+.sp
+Supported component name aliases include:
+opa ipoib mpi psm_mpi verbs_mpi opadev
+.sp
+Additional component names allowed for
+\-E
+and
+\-D
+options:
+ibacm rdma_ndd delta_srp delta_srpt
+.RE
+.PP
+\-V
+.RS 4
+Outputs version\&.
+.RE
+.PP
+\-\-user_queries
+.RS 4
+Permits non\-root users to query the fabric (Default)\&.
+.RE
+.PP
+\-\-no_user_queries
+.RS 4
+Prohibits non\-root users from querying the fabric\&.
+.RE
+.PP
+\-\-answer \fIkeyword=value\fR
+.RS 4
+Provides an answer to a question that may occur during the operation\&. Answers to questions not asked are ignored\&. Invalid answers result in prompting for interactive installs, or using default options for non\-interactive installs\&.
+.sp
 \fBPossible Questions\fR
 (\fIkeyword=value\fR):
-.RS
-.TP 10
-
-.sp
-UserQueries
-Allow non-root users to access the UMAD interface?
-
-.TP 10
-.BR
-
 .PP
-
-.B NOTE:
-Allowing access to UMAD device files may present a security risk. However, this allows tools such as opasaquery and opaportinfo to be used by non-root users.
-
-.RE
-
-.RS
-.TP 10
-
+UserQueries
+.RS 4
+Allow non\-root users to access the
+UMAD
+interface?
+.if n \{\
 .sp
-ARPTABLE\(ulTUNING
-Adjust kernel ARP table size for large fabrics?
-
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+Allowing access to
+UMAD
+device files may present a security risk\&. However, this allows tools such as
+opasaquery
+and
+opaportinfo
+to be used by non\-root users\&.
+.sp .5v
 .RE
-
-.SH Example
+.RE
+.PP
+ARPTABLE_TUNING
+.RS 4
+Adjust kernel
+ARP
+table size for large fabrics?
+.RE
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
 # opaconfig
-.br
-
-Intel OPA  \fIx.x.x.x.x\fR Software
-.br
-
-
-.br
-
+Cornelis OPA \fIx\&.x\&.x\&.x\&.x\fR Software 
    1) Show Installed Software
-.br
-
-   2) Reconfigure OFED IP over IB
-.br
-
+   2) Reconfigure OFA IP over IB
    3) Reconfigure Driver Autostart
-.br
-
    4) Generate Supporting Information for Problem Report
-.br
-
    5) FastFabric (Host/Chassis/Switch Setup/Admin)
-.br
-
-   6) Uninstall Software
-.br
-
-
-.br
-
+   6) Uninstall Software 
    X) Exit
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

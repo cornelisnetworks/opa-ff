@@ -1,0 +1,96 @@
+'\" t
+.\"     Title: opa-arptbl-tuneup
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPA\-ARPTBL\-TUNEUP" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opa-arptbl-tuneup \- Adjusts kernel ARP/neighbor table sizes for very large subnets based on configured IPv4/IPv6 network interface netmask values\&.
+.SH "SYNTAX"
+.HP \w'\fBopa\-arptbl\-tuneup\fR\ 'u
+\fBopa\-arptbl\-tuneup\fR [start\ |\ stop\ |\ restart\ |\ force\-reload\ |\ status]
+.SH "DESCRIPTION"
+.PP
+Normally, this command executes once on boot by
+opa\&.service; however,
+opa\-arptbl\-tuneup
+can be invoked with user discretion for a changed subnet configuration\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.PP
+Must execute as
+root\&.
+.sp .5v
+.RE
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+start
+.RS 4
+Adjusts kernel
+ARP
+table size\&.
+.RE
+.PP
+stop
+.RS 4
+Restores previous configuration\&.
+.RE
+.PP
+restart
+.RS 4
+Stops then starts\&.
+.RE
+.PP
+force\-reload
+.RS 4
+Stops then starts\&. (Identical to
+restart
+option\&.)
+.RE
+.PP
+status
+.RS 4
+Checks if original table size was changed\&.
+.RE
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

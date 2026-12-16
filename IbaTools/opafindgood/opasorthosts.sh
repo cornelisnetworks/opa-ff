@@ -2,6 +2,7 @@
 # BEGIN_ICS_COPYRIGHT8 ****************************************
 # 
 # Copyright (c) 2015, Intel Corporation
+# Copyright (c) 2021-2026, Cornelis Networks
 # 
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
@@ -11,7 +12,7 @@
 #     * Redistributions in binary form must reproduce the above copyright
 #       notice, this list of conditions and the following disclaimer in the
 #       documentation and/or other materials provided with the distribution.
-#     * Neither the name of Intel Corporation nor the names of its contributors
+#     * Neither the name of Cornelis Networks nor the names of its contributors
 #       may be used to endorse or promote products derived from this software
 #       without specific prior written permission.
 # 
@@ -32,10 +33,12 @@
 
 Usage()
 {
-	echo "Usage: opasorthosts < hostlist > mpi_hosts" >&2
+	echo "Usage: opasorthosts < hostlist > output_file" >&2
 	echo "              or" >&2
 	echo "       opasorthosts --help" >&2
 	echo "   --help - produce full help text" >&2
+	echo "   hostlist - The list of host names to be sorted" >&2
+	echo "   output_file - The sorted list output" >&2
 	echo "Sort the hostlist alphabetically (case insensitively) then numerically" >&2
 	echo "hostnames may end in a numeric field which may optionally have leading zeros" >&2
 	echo "example input:">&2

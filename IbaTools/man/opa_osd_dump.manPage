@@ -1,31 +1,60 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opa\(ulosd\(uldump 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opa\(ulosd\(uldump
-
-
+'\" t
+.\"     Title: opa_osd_dump
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPA_OSD_DUMP" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opa_osd_dump \- \fB(OPA100 only) \fRPrints the current contents of the distributed SA shared memory database\&.
+.SH "SYNTAX"
+.HP \w'\fBopa_osd_dump\fR\ 'u
+\fBopa_osd_dump\fR [\-\-verbose\ \fIarg\fR\ |\ \-v\ \fIarg\fR]
+.SH "OPTIONS"
 .PP
-Prints the current contents of the distributed SA shared memory database.
-.SH Syntax
-opa\(ulosd\(uldump [--verbose  \fIarg\fR | -v  \fIarg\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
---verbose/-v \fIarg\fR
-
-Specifies the Kernel logging level to perform. Range = 1 - 7.
-
-.SH Example
-opa\(ulosd\(uldump >opasadb\(ulcontents
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-\-verbose/\-v \fIarg\fR
+.RS 4
+Specifies the Kernel logging level to perform\&. Range = 1 \- 7\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opa_osd_dump >opasadb_contents
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
+.br

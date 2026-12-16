@@ -1,94 +1,185 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opagetvf 1 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opagetvf
-
-
+'\" t
+.\"     Title: opagetvf
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAGETVF" "1" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opagetvf \- Used for scripting application use of Virtual Fabrics (VFs), such as for mpirun parameters\&.
+.SH "SYNTAX"
+.HP \w'\fBopagetvf\fR\ 'u
+\fBopagetvf\fR [\-h\ \fIhfi\fR] [\-p\ \fIport\fR] [\-e] [\-d\ \fIvfname\fR|\-S\ \fIserviceId\fR|\-m\ \fImcgid\fR|\-i\ \fIvfIndex\fR|\-k\ \fIpkey\fR|\-L\ \fIsl\fR]
+.SH "DESCRIPTION"
 .PP
-Used for scripting application use of vFabrics, such as for mpirun parameters. You can query by VF Name, VF Index, Service ID, MGID, PKey, or SL. Fetches the Virtual Fabric info in a delimited format. Returns exactly one matching VF. When multiple VFs match the query, it prefers non-default VFs in which the calling server is a full member. If multiple choices remain, it returns the one with the lowest VF Index. Uses the same algorithm as the Distributed SA Plug-in (DSAP).
+You can query by
+VF
+Name, VF Index, Service ID, Multicast Group Identifier (MGID),
+PKey, or Service Level (SL)\&. Fetches the Virtual Fabric info in a delimited format\&. Returns exactly one matching VF\&. When multiple VFs match the query, it prefers non\-default VFs in which the calling server is a full member\&. If multiple choices remain, it returns the one with the lowest VF Index\&. Uses the same algorithm as the
+DSAP\&.
 .PP
-The tool can be used with additional scripts to help set PKey, SL, MTU, and Rate when running MPI jobs. Internally, this tool is based on the opasaquery -o vfinfocsv command. For more information, see
-\fIopasaquery\fR
-.
-.SH Syntax
-opagetvf [-h  \fIhfi\fR] [-p  \fIport\fR] [-e] [-d  \fIvfname\fR | -S  \fIserviceId\fR | -m  \fImcgid\fR |
-.br
-
--i  \fIvfIndex\fR | -k  \fIpkey\fR | -L  \fIsl\fR]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--h \fIhfi\fR
-
-Specifies the HFI to send by. Default is first HFI.
-.TP 10
--p \fIport\fR
-
-Specifies the port to send by. Default is first active port.
-.TP 10
--e
-
-Outputs MTU and rate as enum values.
-.TP 10
--d \fIvfname\fR
-
-Queries by VirtualFabric Name.
-.TP 10
--S \fIserviceId\fR
-
-Queries by Application ServiceId.
-.TP 10
--m \fIgid\fR
-
-Queries by Application Multicast GID.
-.TP 10
--i \fIvfindex\fR
-
-Queries by VirtualFabric Index.
-.TP 10
--k \fIpkey\fR
-
-Queries by VirtualFabric PKey.
-.TP 10
--L \fISL\fR
-
-Queries by VirtualFabric SL.
-.SH Examples
-opagetvf -d \[aq]Compute\[aq]
-.br
-
-opagetvf -h 2 -p 2 -d \[aq]Compute\[aq]
-.SH Sample Outputs
-
+The tool can be used with additional scripts to help set PKey, SL,
+MTU, and Rate when running
+MPI
+jobs\&. Internally, this tool is based on the
+opasaquery \-o vfinfocsv
+command\&. For more information, see
+opasaquery\&.opasaquery
+.SH "OPTIONS"
 .PP
-The output is of the form: name:index:pkey:sl:mtu:rate:optionflag::mcastSl as shown in the following example.
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
 .PP
-Option flag (bitmask) values include:
-.IP \(bu
-0x00 Indicates no bits are set. Specifically, no QoS, no Security, and no flow control disabled (which means flow control is enabled).
-.IP \(bu
-0x01 Security
-.IP \(bu
-0x02 QoS
-.IP \(bu
-0x04 Flow Control Disable
+\-h \fIhfi\fR
+.RS 4
+Specifies the
+SuperNIC
+to send by\&. Default is first
+SuperNIC\&.
+.RE
 .PP
-
-.br
-# opagetvf -d Default
-.br
-
+\-p \fIport\fR
+.RS 4
+Specifies the port to send by\&. Default is first active port\&.
+.RE
+.PP
+\-e
+.RS 4
+Outputs MTU and rate as enum values\&. A value of 0 denotes unspecified\&.
+.RE
+.PP
+\-d \fIvfname\fR
+.RS 4
+Queries by VirtualFabric Name\&.
+.RE
+.PP
+\-S \fIserviceId\fR
+.RS 4
+Queries by Application ServiceId\&.
+.RE
+.PP
+\-m \fIgid\fR
+.RS 4
+Queries by Application Multicast
+GID\&.
+.RE
+.PP
+\-i \fIvfindex\fR
+.RS 4
+Queries by VirtualFabric Index\&.
+.RE
+.PP
+\-k \fIpkey\fR
+.RS 4
+Queries by VirtualFabric PKey\&.
+.RE
+.PP
+\-L \fISL\fR
+.RS 4
+Queries by VirtualFabric SL\&.
+.RE
+.SH "EXAMPLES"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opagetvf \-d \*(AqCompute\*(Aq
+opagetvf \-h 2 \-p 2 \-d \*(AqCompute\*(Aq
+.fi
+.if n \{\
+.RE
+.\}
+.SH "NOTES \- SAMPLE OUTPUTS"
+.PP
+The output is of the form:
+name:index:pkey:sl:mtu:rate:optionflag::mcastSl
+.PP
+The option flag is a bitmask\&. A feature is on when its bit is set\&. Values include:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x00
+Specifies that none of the following features are set\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x01
+Enables the security feature
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x02
+Enables the QoS feature
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+0x04
+Enables the Flow Control Disable feature
+.RE
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+# opagetvf \-d Default
 Default:0:0xffff:0:unlimited:unlimited:0x0::
-
+.fi
+.if n \{\
+.RE
+.\}
+.SH "COPYRIGHT"
+.br
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br

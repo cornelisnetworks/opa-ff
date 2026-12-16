@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2020, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -707,7 +708,7 @@ void Usage(void)
 	if (cmd == portconfig) {
 		fprintf(stderr, "%s manually programs a local port; Designed for use by expert users only.\n\b Non-expert users should use other tools such as opaenableports, opadisableports and\n\b opaportinfo for basic functionality\n\n", cmdname); 
 		fprintf(stderr, "Usage: %s [-l lid [-m dest_port]] [-h hfi] [-p port] [-r secs] [-z]\n", cmdname);
-		fprintf(stderr, "                      [-z] [-S state] [-P physstate] [-s speed] [-w width]\n");
+		fprintf(stderr, "                      [-S state] [-P physstate] [-s speed] [-w width]\n");
 		fprintf(stderr, "                      [-c LTPCRC] [-v] [-L lid] [<sub command>]\n");
 		fprintf(stderr, "     : %s [--help]\n", cmdname);
 	} else {
@@ -753,6 +754,8 @@ void Usage(void)
         fprintf(stderr, "        To enable multiple speeds, use sum of desired speeds\n");
         fprintf(stderr, "          0 - no-op\n");
         fprintf(stderr, "          2 - 0x0002 - 25 Gb/s\n");
+        fprintf(stderr, "          4 - 0x0004 - 50 Gb/s\n");
+        fprintf(stderr, "          8 - 0x0008 - 100 Gb/s\n");
         fprintf(stderr, "    -w width - new link widths enabled (default is 0)\n");
         fprintf(stderr, "        To enable multiple widths, use sum of desired widths\n");
         fprintf(stderr, "          0 - no-op\n");
@@ -760,8 +763,8 @@ void Usage(void)
         fprintf(stderr, "          2 - 0x02 - 2x\n");
         fprintf(stderr, "          4 - 0x04 - 3x\n");
         fprintf(stderr, "          8 - 0x08 - 4x\n");
-        fprintf(stderr, "    -c CRC - new CRCs enabled (default is 0)\n");
-        fprintf(stderr, "        to enable multiple CRCs, use sum of desired CRCs\n");
+        fprintf(stderr, "    -c LTPCRC - new LTP CRCs enabled (default is 0)\n");
+        fprintf(stderr, "        to enable multiple LTP CRCs, use sum of desired LTP CRCs\n");
         fprintf(stderr, "          0 - no-op\n");
         fprintf(stderr, "          1 - 0x1 - 14-bit LTP CRC mode\n");
         fprintf(stderr, "          2 - 0x2 - 16-bit LTP CRC mode\n");

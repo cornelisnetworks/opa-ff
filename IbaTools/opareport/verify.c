@@ -1,6 +1,7 @@
 /* BEGIN_ICS_COPYRIGHT7 ****************************************
 
 Copyright (c) 2015-2017, Intel Corporation
+Copyright (c) 2021-2026, Cornelis Networks
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -10,7 +11,7 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of Intel Corporation nor the names of its contributors
+    * Neither the name of Cornelis Networks nor the names of its contributors
       may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
@@ -63,7 +64,7 @@ void ShowProblem(Format_t format, int indent, int detail, const char* pformat, .
 
 // verify a port against its corresponding ExpectedLink->PortSelector
 // Only valid to be called for ports with ExpectedLink
-// returns FALSE if any discrepencies
+// returns FALSE if any discrepancies
 // only does output if detail >= 0
 boolean PortVerify(PortData *portp, Format_t format, int indent, int detail)
 {
@@ -634,7 +635,7 @@ done:
 
 // verify a node against its corresponding ExpectedNode
 // Only valid to be called for SMs with ExpectedNode
-// returns FALSE if any discrepencies
+// returns FALSE if any discrepancies
 // only does output if detail >= 0
 boolean NodeVerify(NodeData *nodep, Format_t format, int indent, int detail)
 {
@@ -984,7 +985,7 @@ done:
 
 // verify a SM against its corresponding ExpectedSM
 // Only valid to be called for nodes with ExpectedSM
-// returns FALSE if any discrepencies
+// returns FALSE if any discrepancies
 // only does output if detail >= 0
 boolean SMVerify(SMData *smp, Format_t format, int indent, int detail)
 {

@@ -1,192 +1,234 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opagenswitches 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opagenswitches
-
-
+'\" t
+.\"     Title: opagenswitches
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAGENSWITCHES" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opagenswitches \- \fB(OPA100 only) \fRAnalyzes the present fabric and produces a list of externally\-managed switches in the required format for the /etc/opa/switches file\&.
+.SH "SYNTAX"
+.HP \w'\fBopagenswitches\fR\ 'u
+\fBopagenswitches\fR [\-t\ \fIportsfile\fR] [\-p\ \fIports\fR] [\-R] [\-L\ \fIswitches_file\fR] [\-o\ \fIoutput_file\fR] [\-T\ \fItopology_file\fR] [\-X\ \fIsnapshot_file\fR] [\-s] [\-v\ \fIlevel\fR] [\-K]
+.SH "OPTIONS"
 .PP
-Analyzes the present fabric and produces a list of Externally Managed switches in the required format for the /etc/opa/switches file.
-.SH Syntax
-opagenswitches [-t portsfile] [-p ports] [-R] [-L switches\(ulfile]
-.br
-[-o output\(ulfile]
-[-T topology\(ulfile] [-X snapshot\(ulfile] [-s] [-v level] [-K]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-.TP 10
--t \fIportsfile\fR
-
-Specifies the file with list of local HFI ports used to access fabric(s) for analysis.
-.br
-Default is /etc/opa/ports file.
-.TP 10
--p \fIports\fR
-
-Specifies the list of local HFI ports used to access fabrics for counter clear.
-
-.IP
-Default is first active port. The first HFI in the system is 1. The first port on an HFI is 1. Uses the format hfi:port,
-.br
-for example:
-.RS
-.TP 10
-
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-t \fIportsfile\fR
+.RS 4
+Specifies the file with the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is
+/etc/opa/ports
+file\&.
+.RE
+.PP
+\-p \fIports\fR
+.RS 4
+Specifies the list of local
+SuperNIC
+ports used to access fabric(s) for analysis\&. Default is the first active port\&. Specified as
+HFI:port
+as follows:
+.if n \{\
 .sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+The first port on a
+SuperNIC
+is 1\&.
+.sp .5v
+.RE
+.PP
 0:0
-First active port in system.
-
+.RS 4
+First active port in the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-0:y
-Port \fIy\fR within system.
-
+.PP
+0:\fIy\fR
+.RS 4
+Port
+\fIy\fR
+within the system\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:0
-First active port on HFI \fIx\fR.
-
+.PP
+\fIx\fR:0
+.RS 4
+First active port on
+SuperNIC
+\fIx\fR\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
-x:y
-HFI \fIx\fR, port \fIy\fR.
-
+.PP
+\fIx\fR:\fIy\fR
+.RS 4
+SuperNIC
+\fIx\fR, port
+\fIy\fR\&.
 .RE
-
-.TP 10
--R
-
-Does not attempt to get routes for computation of distance.
-.TP 10
--s
-
-Updates/resolves switch names using topology XML data.
-.TP 10
--L \fIswitches\(ulfile\fR
-
-Specifies the name of a pre-existing \fIswitches\(ulfile\fR to be used as input in conjunction with a topology file. When specified, the file is used instead of switches data obtained from the actual fabric. The updated switches data is output to stdout (common to all opagenswitches operations). Does not generate switches data. Must also use -s option.
-
-.TP 10
--o \fIoutput\(ulfile\fR
-
-Writes switches data to \fIoutput\(ulfile\fR. Default is stdout.
-.TP 10
--T \fItopology\(ulfile\fR
-
-Specifies \fItopology\(ulfile\fR to use. May contain \[aq]%P\[aq] . Must also use -s.
-
-.IP
-Link data in the topology file is compared to actual fabric link data (obtained by opareport -o links or opareport -X snapshot -o links). The data is also matched to a list of switch node GUIDs and the switch NodeDesc values are generated. This list is then applied to the switches data to update NodeDesc values. The comparison of topology link data to actual fabric link data starts with the host names. The host names in the actual fabric must match those in the topology file for the comparison to succeed. However, the comparison logic allows for some mismatches, which could be due to swapped or missing cables. Switch NodeDesc values are matched to GUIDs based on which switch has the greater number of matching links.
-.TP 10
--X \fIsnapshot\(ulfile\fR
-
-Uses \fIsnapshot\(ulfile\fR XML for fabric link information.
-.br
-May contain \[aq]%P\[aq] . Must also use -s.
-.TP 10
--v \fIlevel\fR
-
-Specifies the verbose level. Default is 0. Values include:
-.RS
-.TP 10
-
+.RE
+.PP
+\-R
+.RS 4
+Does not attempt to get routes for computation of distance\&.
+.RE
+.PP
+\-s
+.RS 4
+Updates/resolves switch names using topology XML data\&.
+.RE
+.PP
+\-L \fIswitches_file\fR
+.RS 4
+Specifies the name of a pre\-existing
+\fIswitches_file\fR
+to be used as input in conjunction with a topology file\&. When specified, the file is used instead of switches data obtained from the actual fabric\&. The updated switches data is output to stdout (common to all
+opagenswitches
+operations)\&. Does not generate switches data\&. Must also use
+\-s
+option\&.
+.RE
+.PP
+\-o \fIoutput_file\fR
+.RS 4
+Writes switches data to
+\fIoutput_file\fR\&. Default is stdout\&.
+.RE
+.PP
+\-T \fItopology_file\fR
+.RS 4
+Specifies
+\fItopology_file\fR
+to use\&. May contain
+\*(Aq%P\*(Aq\&. Must also use
+\-s\&.
 .sp
+Link data in the topology file is compared to actual fabric link data (obtained by
+opareport \-o links
+or
+opareport \-X snapshot \-o links)\&. The data is also matched to a list of switch node
+GUIDs and the switch NodeDesc values are generated\&. This list is then applied to the switches data to update NodeDesc values\&. The comparison of topology link data to actual fabric link data starts with the host names\&. The host names in the actual fabric must match those in the topology file for the comparison to succeed\&. However, the comparison logic allows for some mismatches, which could be due to swapped or missing cables\&. Switch NodeDesc values are matched to
+GUIDs based on which switch has the greater number of matching links\&.
+.RE
+.PP
+\-X \fIsnapshot_file\fR
+.RS 4
+Uses
+\fIsnapshot_file\fR
+XML file for fabric link information\&. May contain
+\*(Aq%P\*(Aq\&. Must also use
+\-s\&.
+.RE
+.PP
+\-v \fIlevel\fR
+.RS 4
+Specifies the verbose level\&. Default is 0\&. Values include:
+.PP
 0
-No output.
+.RS 4
+No output\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 1
-Progress output.
+.RS 4
+Progress output\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 2
-Reserved.
+.RS 4
+Reserved\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 4
-Time stamps.
+.RS 4
+Time stamps\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 8
-Reserved.
+.RS 4
+Reserved\&.
 .RE
-
-.TP 10
--K
-
-Does not clean temporary files. Temporary files are CSV format and contain lists of links used during script operation. The files are not normally needed after execution, but they can be retained for subsequent inspection or processing.
-
-.SH Environment Variables
-
+.RE
+.PP
+\-K
+.RS 4
+Does not clean temporary files\&. Temporary files are CSV format and contain lists of links used during script operation\&. The files are not normally needed after execution, but they can be retained for subsequent inspection or processing\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opagenswitches
+opagenswitches \-p \*(Aq1:1 2:1\*(Aq
+opagenswitches \-o switches
+opagenswitches \-s \-o switches
+opagenswitches \-L switches \-s \-o switches
+opagenswitches \-s \-T topology\&.%P\&.xml
+opagenswitches \-L switches \-s \-T topology\&.%P\&.xml \-X snapshot\&.%P\&.xml
+.fi
+.if n \{\
+.RE
+.\}
+.SH "ENVIRONMENT VARIABLES"
 .PP
 The following environment variables are also used by this command:
-.TP 10
-\fBPORTS\fR
-
-List of ports, used in absence of -t and -p.
-.TP 10
-\fBPORTS\(ulFILE\fR
-
-File containing list of ports, used in absence of -t and -p.
-.TP 10
-\fBFF\(ulTOPOLOGY\(ulFILE\fR
-
-File containing topology XML data, used in absence of -T.
-.SH Examples
-opagenswitches
+.PP
+\fIPORTS\fR
+.RS 4
+List of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIPORTS_FILE\fR
+.RS 4
+File containing the list of ports, used in absence of
+\-t
+and
+\-p\&.
+.RE
+.PP
+\fIFF_TOPOLOGY_FILE\fR
+.RS 4
+File containing topology XML data, used in absence of
+\-T\&.
+.RE
+.SH "COPYRIGHT"
 .br
-
-opagenswitches -p \[aq]1:1 2:1\[aq]
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-opagenswitches -o switches
-.br
-
-opagenswitches -s -o switches
-.br
-
-opagenswitches -L switches -s -o switches
-.br
-
-opagenswitches -s -T topology.%P.xml
-.br
-
-opagenswitches -L switches -s -T topology.%P.xml -X snapshot.%P.xml

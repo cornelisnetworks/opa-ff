@@ -1,266 +1,489 @@
-.\" .\" *********************************************************************
-.\" .\" *                                                                   *
-.\" .\" *             Copyright 2015-2019, Intel Corporation                *
-.\" .\" *                                                                   *
-.\" .\" *                       All Rights Reserved.                        *
-.\" .\" *                                                                   *
-.\" .\" *********************************************************************
-
-.TH opaxlattopology 8 "Intel Corporation" "Copyright(C) 2015\-2019" "IFSFFCLIRG (Man Page)"
-.SH NAME
-opaxlattopology
-
-
+'\" t
+.\"     Title: opaxlattopology
+.\"    Author: [FIXME: author] [see http://docbook.sf.net/el/author]
+.\" Generator: DocBook XSL Stylesheets v1.79.1 <http://docbook.sf.net/>
+.\"      Date: October 2026
+.\"    Manual: CLI Man Pages
+.\"    Source: Cornelis Omni-Path
+.\"  Language: English
+.\"
+.TH "OPAXLATTOPOLOGY" "8" "October 2026" "Cornelis Omni-Path" "CLI Man Pages"
+.\" -----------------------------------------------------------------
+.\" * Define some portability stuff
+.\" -----------------------------------------------------------------
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.\" http://bugs.debian.org/507673
+.\" http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
+.\" ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.ie \n(.g .ds Aq \(aq
+.el       .ds Aq '
+.\" -----------------------------------------------------------------
+.\" * set default formatting
+.\" -----------------------------------------------------------------
+.\" disable hyphenation
+.nh
+.\" disable justification (adjust text to left margin only)
+.ad l
+.\" -----------------------------------------------------------------
+.\" * MAIN CONTENT STARTS HERE *
+.\" -----------------------------------------------------------------
+.SH "NAME"
+opaxlattopology \- Generates a topology XML file of a cluster using your customized <topologyfile>\&.csv, linksum_swd06\&.csv, and linksum_swd24\&.csv as input\&.
+.SH "SYNTAX"
+.HP \w'\fBopaxlattopology\fR\ 'u
+\fBopaxlattopology\fR [\-d\ \fIlevel\fR] [\-v\ \fIlevel\fR] [\-i\ \fIlevel\fR] [\-K] [\-s\ \fIhfi_suffix\fR] [\-o\ \fIreport\fR] [source] [dest]
+.SH "DESCRIPTION"
 .PP
-Generates a topology XML file of a cluster using your customized <topologyfile>.csv, linksum\(ulswd06.csv, and linksum\(ulswd24.csv as input. The output topology XML file can be used to bring up and verify the cluster.
-.PP
-
-.B NOTE:
-The <topologyfile>.csv input file must be present in the same directory from which the script operates, but the linksum CSV files are read from the /usr/share/opa/samples directory.
-
-.SH Syntax
-opaxlattopology [-d  \fIlevel\fR] [-v  \fIlevel\fR] [-i  \fIlevel\fR] [-K] [-s  \fIhfi\(ulsuffix\fR]
+The output topology XML file can be used to bring up and verify the cluster\&.
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-
-[source [dest]]
-.SH Options
-
-.TP 10
---help
-
-Produces full help text.
-
-.TP 10
--d \fIlevel\fR
-
-Specifies the output detail level. Default is 0. Levels are additive.
-
-.IP
-By default, the top level is always produced. Switch, rack, and rack group topology files can be added to the output by choosing the appropriate level. If the output at the group or rack level is specified, then group or rack names must be provided in the spreadsheet. Detailed output can be specified in any combination. A directory for each topology XML file is created hierarchically, with group directories (if specified) at the highest level, followed by rack and switch directories (if specified).
-.RS
-.TP 10
-
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.PP
+The
+<topologyfile>\&.csv
+input file must be present in the same directory from which the script operates, but the
+linksum
+CSV files are read from the
+/usr/share/opa/samples
+directory\&.
+.sp .5v
+.RE
+.PP
+The
+opaxlattopology
+script reads your customized
+<topologyfile>\&.csv
+file from the local directory, and reads the other files from
+/usr/share/opa/samples/linksum_swd06\&.csv
+and
+/usr/share/opa/samples/linksum_swd24\&.csv\&. Two sample topology XLSX files,
+detailed_topology\&.xlsx
+and
+minimal_topology\&.xlsx, are located in the
+/usr/share/opa/samples/
+directory\&. You must create your
+<topologyfile>\&.csv
+file by editing one of the sample spreadsheets and saving the Fabric Links tab as a CSV file\&. Inspect your
+<topologyfile>\&.csv
+file to ensure that each row contains the correct and the same number of comma separators\&. Any extraneous entries in the spreadsheet can cause the CSV output to have extra fields\&.
+.PP
+The script outputs one or more topology files starting with
+topology\&.0:0\&.xml\&. Your
+<topologyfile>\&.csv
+input file must be present in the same directory from which the script operates, but the
+linksum
+CSV files are read from the
+/usr/share/opa/samples
+directory\&.
+.SH "OPTIONS"
+.PP
+\-\-help
+.RS 4
+Produces full help text\&.
+.RE
+.PP
+\-d \fIlevel\fR
+.RS 4
+Specifies the output detail level\&. Default is 0\&. Levels are additive\&.
 .sp
+By default, the top level is always produced\&. Switch, rack, and rack group topology files can be added to the output by choosing the appropriate level\&. If the output at the group or rack level is specified, then group or rack names must be provided in the spreadsheet\&. Detailed output can be specified in any combination\&. A directory for each topology XML file is created hierarchically, with group directories (if specified) at the highest level, followed by rack and switch directories (if specified)\&.
+.PP
 1
-Intel(R) Omni-Path Edge Switch 100 Series topology files.
-
+.RS 4
+Omni\-Path
+Switch
+topology files\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 2
-Rack topology files.
-
+.RS 4
+Rack topology files\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 4
-Rack group topology files.
-
+.RS 4
+Rack group topology files\&.
 .RE
-
-.TP 10
--v \fIlevel\fR
-
-Specifies the verbose level. Range is 0 - 8. Default is 2.
-
-.RS
-.TP 10
-
-.sp
+.RE
+.PP
+\-v \fIlevel\fR
+.RS 4
+Specifies the verbose level\&. Range is 0 \(en 8\&. Default is 2\&.
+.PP
 0
-No output.
-
+.RS 4
+No output\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 1
-Progress output.
-
+.RS 4
+Progress output\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 2
-Reserved.
-
+.RS 4
+Reserved\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 4
-Time stamps.
-
+.RS 4
+Time stamps\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 8
-Reserved.
-
+.RS 4
+Reserved\&.
 .RE
-
-.TP 10
--i \fIlevel\fR
-
-Specifies the output indent level. Default is 4.
-
-.TP 10
--K
-
-Specifies DO NOT clean temporary files.
-
-.IP
-Prevents temporary files in each topology directory from being removed. Temporary files contain CSV formatted lists of links, HFIs, and switches used to create a topology XML file. Temporary files are not typically needed after a topology file is created, however they are used for creating linksum\(ulswd06.csv and linksum\(ulswd24.csv files, or can be retained for subsequent inspection or processing.
-.TP 10
--s \fIhfi\(ulsuffix\fR
-
-Used on Multi-Rail or Multi-Plane fabrics. Can be used to override the default hfi1\(ul0.
-
-.IP
-For Multi-Plane fabric, use the tool multiple times with a different hfi-suffix.
-.IP
-For Multi-Rail fabric, specify HostName as "HostName HfiName" in the spreadsheet.
-.TP 10
--o report
-
-Specifies the report type for output. By default, all the sections are generated.
-
-.IP
+.RE
+.PP
+\-i \fIlevel\fR
+.RS 4
+Specifies the output indent level\&. Default is 4\&.
+.RE
+.PP
+\-K
+.RS 4
+Specifies DO NOT clean temporary files\&.
+.sp
+Prevents temporary files in each topology directory from being removed\&. Temporary files contain CSV\-formatted lists of links,
+SuperNICs, and switches used to create a topology XML file\&. Temporary files are not typically needed after a topology file is created, however, they are used for creating
+linksum_swd06\&.csv
+and
+linksum_swd24\&.csv
+files, or can be retained for subsequent inspection or processing\&.
+.RE
+.PP
+\-s \fIhfi_suffix\fR
+.RS 4
+Used on multi\-rail or multi\-plane fabrics\&. Can be used to override the default
+hfi1_0\&.
+.sp
+For multi\-rail fabric, specify HostName as "HostName HfiName" in the spreadsheet\&.
+.sp
+For multi\-plane fabric, use the tool multiple times with a different hfi\-suffix\&.
+.RE
+.PP
+\-o \fIreport\fR
+.RS 4
+Specifies the report type for output\&. By default, all the sections are generated\&.
+.sp
 Report Types:
-.RS
-.TP 10
-
-.sp
+.PP
 brnodes
-Creates the <Node> section xml for the csv input.
-
+.RS 4
+Creates the
+<Node>
+section xml for the CSV input\&.
 .RE
-
-.RS
-.TP 10
-
-.sp
+.PP
 links
-Creates the <LinkSummary> section xml for the csv input.
-
+.RS 4
+Creates the
+<LinkSummary>
+section XML for the CSVinput\&.
 .RE
-
-.TP 10
+.RE
+.PP
 source
-
-Specifies the source csv file. Default is topology.csv.
-
-.TP 10
+.RS 4
+Specifies the source CSV file\&. Default is
+topology\&.csv\&.
+.RE
+.PP
 dest
-
-Specifies the output xml file. Default is topology.0:0.xml
-
-.IP
-The default output file name may vary if used with -s option. It can also be used to specify destination folder.
-.SH Description
-
+.RS 4
+Specifies the output XML file\&. Default is
+topology\&.0:0\&.xml\&.
+.sp
+The default output file name may vary if used with
+\-s
+option\&. It can also be used to specify a destination folder\&.
+.RE
+.SH "EXAMPLE"
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaxlattopology 
+# reads default input \*(Aqtopology\&.csv\*(Aq and creates default
+# output \*(Aqtopology\&.0:0\&.xml\*(Aq 
+opaxlattopology  fabric_2\&.csv
+# reads input \*(Aqfabric_2\&.csv\*(Aq and creates default output
+.fi
+.if n \{\
+.RE
+.\}
 .PP
-The opaxlattopology script reads your customized <topologyfile>.csv file from the local directory, and reads the other files from /usr/share/opa/samples/linksum\(ulswd06.csv and /usr/share/opa/samples/linksum\(ulswd24.csv. Two sample topology XLSX files, detailed\(ultopology.xlsx and minimal\(ultopology.xlsx, are located in the /usr/share/opa/samples/ directory. You must create your <topologyfile>.csv file by editing one of the sample spreadsheets and saving the Fabric Links tab as a CSV file. Inspect your <topologyfile>.csv file to ensure that each row contains the correct and same number of comma separators. Any extraneous entries in the spreadsheet can cause the CSV output to have extra fields.
+Both sample files contain examples of links between
+SuperNIC
+and Edge Switch (rows 4\-7),
+SuperNIC
+and Core Switch (rows 8\-11), and Edge Switch and Core Switch (rows 12\-15)\&.
+.SH "ENVIRONMENT VARIABLES"
 .PP
-The script outputs one or more topology files starting with topology.0:0.xml. Your <topologyfile>.csv input file must be present in the same directory from which the script operates, but the linksum CSV files are read from the /usr/share/opa/samples directory.
-.SH Example
+The following environment variables are also used by this command:
+.PP
+\fIMTU_SW_SW\fR
+.RS 4
+If set, it overrides default
+MTU
+on switch\-to\-switch links\&. Default is 10240\&.
+.RE
+.PP
+\fIMTU_SW_HFI\fR
+.RS 4
+If set, it overrides default MTU on switch\-to\-SuperNIC
+links\&. Default is 10240\&.
+.RE
+.SH "NOTES"
+.SS "Creating Linksum Files"
+.PP
+The
+linksum_swd06\&.csv
+and
+linksum_swd24\&.csv
+files are provided as stand\-alone files in the
+/usr/share/opa/samples
+directory\&. However, they can be recreated (or modified) from the spreadsheet, if needed, by performing the following steps:
+.sp
+.RS 4
+.ie n \{\
+\h'-04' 1.\h'+01'\c
+.\}
+.el \{\
+.sp -1
+.IP "  1." 4.2
+.\}
+Save each of the following from your custom
+<topologyfile>\&.xlsx
+file as individual
+\&.csv
+files:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Internal SWD06 Links tab as
+linksum_swd06\&.csv
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Internal SWD24 Links tab as
+linksum_swd24\&.csv
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+Fabric Links tab as
+<topologyfile>\&.csv
+.RE
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04' 2.\h'+01'\c
+.\}
+.el \{\
+.sp -1
+.IP "  2." 4.2
+.\}
+For each saved
+<topologyfile>\&.csv
+file, run the script with the
+\-K
+option\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04' 3.\h'+01'\c
+.\}
+.el \{\
+.sp -1
+.IP "  3." 4.2
+.\}
+Upon completion of the script, save the top level
+linksum\&.csv
+file as
+linksum_swd06\&.csv
+or
+linksum_swd24\&.csv
+as appropriate\&.
+.RE
+.SS "Multi\-Rail and Multi\-Plane Fabrics"
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
+.br
+.ps +1
+\fBNote\fR
+.ps -1
+.br
+.PP
+\fIPlanes\fR
+can also be referred to as
+\fIsubnets\fR
+or
+\fIfabrics\fR\&.
+\fIRails\fR
+are also referred to as
+\fISuperNIC\fR\fIs\fR\&.
+.sp .5v
+.RE
+.PP
+By default, the
 opaxlattopology
-.br
-
-# reads default input \[aq]topology.csv\[aq] and creates default
-.br
-
-# output \[aq]topology.0:0.xml\[aq]
-.br
-
-
-.br
-
-opaxlattopology fabric\(ul2.csv
-.br
-
-# reads input \[aq]fabric\(ul2.csv\[aq] and creates default output
+script considers all of the hosts to have a single
+SuperNIC
+(hfi1_0)\&.
 .PP
-Both sample files contain examples of links between HFI and Edge SW (rows 4-7), HFI and Core SW (rows 8-11), and Edge SW and Core SW (rows 12-15).
-.SH Environment Variables
-
-.PP
-The following environment variables allow user-specified MTU.
-.TP 10
-\fBMTU\(ulSW\(ulSW\fR
-
-If set, it overrides default MTU on switch-to-switch links. Default is 10240
-
-.TP 10
-\fBMTU\(ulSW\(ulHFI\fR
-
-If set, it overrides default MTU on switch-to-HFI links. Default is 10240
-
-.SH Creating linksum Files
-
-.PP
-The linksum\(ulswd06.csv and linksum\(ulswd24.csv files are provided as stand-alone files in the /usr/share/opa/samples directory. However, they can be recreated (or modified) from the spreadsheet, if needed, by performing the following steps:
-
-.IP 1) 4n
-Save each of the following from your custom <topologyfile>.xlsx file as individual .csv files:
-.IP \(bu
-Internal SWD06 Links tab as linksum\(ulswd06.csv
-.IP \(bu
-Internal SWD24 Links tab as linksum\(ulswd24.csv
-.IP \(bu
-Fabric Links tab as <topologyfile>.csv
-
-.IP 2) 4n
-For each saved <topologyfile>.csv file, run the script with the -K option.
-
-.IP 3) 4n
-Upon completion of the script, save the top level linksum.csv file as linksum\(ulswd06.csv or linksum\(ulswd24.csv as appropriate.
-
-.SH Multi-Rail and Multi-Plane Fabrics
-
-.PP
-By default, the opaxlattopology script considers all of the hosts to have a single HFI (hfi1\(ul0).
-.PP
-For Multi-Rail/Multi-Plane fabrics, you have the following options:
-.IP \(bu
-For Multi-Rail fabrics or for a Single Plane fabric with some multi-ported hosts, you can edit the Host Name in your customized <topologyfile>.csv file to include the HFI Name (for example: HostName HfiName) and then follow the standard procedure to generate <topologyfile>.xml.
-.IP \(bu
-For a Multi-Plane fabric with identical planes, the tool can be run multiple times on the same <topologyfile>.csv with different -s hfi\(ulsuffix options.
-For example, if there are two identical fabrics (fabric\(ul1 and fabric\(ul2) connected to a single host with two HFIs (hfi1\(ul0 and hfi1\(ul1), the tool can be run twice like this:
-
-.IP \(bu
-For fabric\(ul1:
-
+For Multi\-Rail/Multi\-Plane fabrics, you have the following options:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For Multi\-Rail fabrics or for a Single Plane fabric with some multi\-ported hosts, you can edit the
+Host Name
+in your customized
+<topologyfile>\&.csv
+file to include the
+SuperNIC
+Name (for example:
+HostName HfiName) and then follow the standard procedure to generate
+<topologyfile>\&.xml\&.
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For a Multi\-Plane fabric with identical planes, the tool can be run multiple times on the same
+<topologyfile>\&.csv
+with different
+\-s hfi_suffix
+options\&.
+.sp
+For example, if there are two identical fabrics (fabric_1 and fabric_2) connected to a single host with two
+SuperNICs (hfi1_0 and
+hfi1_1), the tool can be run twice like this:
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For fabric_1:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaxlattopology <topologyfile>\&.csv <topologyfile>\&.xml
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For fabric_2:
+.sp
+.if n \{\
+.RS 4
+.\}
+.nf
+opaxlattopology \-s hfi1_1 <topologyfile>\&.csv 
+  <topologyfile>\&.xml
+.fi
+.if n \{\
+.RE
+.\}
+.RE
+.sp
+.if n \{\
+.sp
+.\}
+.RS 4
+.it 1 an-trap
+.nr an-no-space-flag 1
+.nr an-break-flag 1
 .br
-opaxlattopology <topologyfile>.csv <topologyfile>.xml
-
+.ps +1
+\fBNote\fR
+.ps -1
 .br
-
-
-.IP \(bu
-For fabric\(ul2:
-
+Default for
+\-s hfi_suffix
+is
+hfi1_0\&.
+.sp .5v
+.RE
+.RE
+.sp
+.RS 4
+.ie n \{\
+\h'-04'\(bu\h'+03'\c
+.\}
+.el \{\
+.sp -1
+.IP \(bu 2.3
+.\}
+For a fabric with both Multi\-Rail and Multi\-Plane segments, you can use a combination of the above techniques to generate the desired
+<topologyfile>\&.xml
+file\&.
+.RE
+.SH "COPYRIGHT"
 .br
-opaxlattopology -s hfi1\(ul1 <topologyfile>.csv <topologyfile>.xml
-
+Copyright \(co 2026 Cornelis Networks, Inc. All rights reserved.
 .br
-
-
-
-.IP \(bu
-For a fabric with both Multi-Rail and Multi-Plane segments, you can use a combination of the above techniques to generate the desired <topologyfile>.xml file.

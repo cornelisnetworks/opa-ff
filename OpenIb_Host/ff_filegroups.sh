@@ -1,15 +1,13 @@
 basic_tools_sbin="opacapture opafabricinfo opagetvf opagetvf_env opahfirev
 	opapacketcapture opaportinfo oparesolvehfiport opasaquery opasmaquery
-	opainfo"
-
-basic_tools_sbin_sym="opapmaquery opaportconfig"
+	opainfo opaversion"
 
 basic_tools_opt="setup_self_ssh usemem opaipcalc stream"
 
 basic_mans="opacapture.1 opafabricinfo.1 opagetvf.1
 	opagetvf_env.1 opahfirev.1 opainfo.1 opapacketcapture.1 opapmaquery.1
 	opaportconfig.1 opaportinfo.1 oparesolvehfiport.1 opasaquery.1
-	opasmaquery.1"
+	opasmaquery.1 opaversion.1"
 
 basic_configs="opamgt_tls.xml"
 
@@ -59,7 +57,7 @@ ff_mans="opaallanalysis.8 opacabletest.8 opacaptureall.8 opachassisadmin.8
 	opahostsmanalysis.8 opalinkanalysis.8 opapaquery.8 opapingall.8 opareport.8
 	opareports.8 opascpall.8 opasetupssh.8 opashowallports.8 opasorthosts.8
 	opaswitchadmin.8 opatop.8 opauploadall.8 opaverifyhosts.8 opaxlattopology.8
-	opashowmc.8 opaxmlextract.8 opaxmlfilter.8 opaextractperf2.8 opamergeperf2.8 
+	opashowmc.8 opaxmlextract.8 opaxmlfilter.8 opaextractperf2.8 opamergeperf2.8
 	opaxmlgenerate.8 opaxmlindent.8 opaswdisableall.8 opaswenableall.8
 	opafirmware.8 opaextractmissinglinks.8 opa2rm.8"
 
@@ -94,13 +92,66 @@ opamgt_iba_public_headers="datatypes.h datatypes_osd.h ibyteswap.h ibyteswap_osd
 opamgt_examples="paquery.c saquery.c simple_sa_query.c simple_sa_notice.c simple_pa_query.c
 	job_schedule.c show_switch_cost_matrix.c Makefile README"
 
-mpi_apps_files="Makefile mpi_hosts.sample README prepare_run select_mpi run_bw
-	get_selected_mpi.sh get_mpi_cc.sh *.params gen_group_hosts gen_mpi_hosts
-	mpi_cleanup stop_daemons hpl_dat_gen config_hpl2 run_hpl2 run_lat run_imb run_lat2
-	run_bw2 run_bibw2 run_bcast2 run_app runmyapp mpicheck run_mpicheck run_deviation
-	run_multibw run_mpi_stress run_osu run_cabletest run_allhfilatency run_nxnlatbw
-	run_alltoall3 run_bcast3 run_bibw3 run_bw3 run_lat3 run_mbw_mr3 run_multi_lat3
-	run_batch_script run_batch_cabletest hpl-count.diff groupstress deviation
-	hpl-config/HPL.dat-* hpl-config/README mpicc mpicxx mpif77"
-
 opasnapconfig_bin=
+
+cn5k6k_sbin="opa2rm opacapture opaextractlids opaextractsellinks opafabricanalysis
+	opafabricinfo opafmconfigcheck opafmconfigdiff opagetvf opagetvf_env opahfirev opainfo
+	opalinkanalysis opahostsmanalysis opapacketcapture opapaquery opapmaquery opaportconfig
+	opaportinfo opareport opareports oparesolvehfiport opasaquery opashowmc
+	opasmaquery opatop opaxlattopology opaxmlextract opaxmlgenerate opaversion"
+# opafmconfigcheck/opafmconfigdiff and opapmaquery/opaportconfig are symlinks; real files in cn5k6k_fm_tools and cn5k6k_sbin.
+
+cn5k6k_tools="ff_funcs opafastfabric.conf.def"
+
+cn5k6k_fm_tools="config_check config_diff"
+
+cn5k6k_mans_1="opa-arptbl-tuneup.1 opa-init-kernel.1 opacapture.1 opafabricinfo.1 opasystemconfig.1
+	opagetvf.1 opagetvf_env.1 opahfirev.1 opainfo.1 opapacketcapture.1 opapmaquery.1
+	opaportconfig.1 opaportinfo.1 oparesolvehfiport.1 opasaquery.1 opasmaquery.1
+	opaversion.1"
+
+cn5k6k_mans_8="opa2rm.8 opaextractlids.8 opaextractsellinks.8 opafabricanalysis.8
+	opafmconfigcheck.8 opafmconfigdiff.8 opalinkanalysis.8 opagentopology.8
+	opahostsmanalysis.8 opapaquery.8 opareport.8 opareports.8
+	opashowmc.8 opatop.8 opaxlattopology.8 opaxmlextract.8 opaxmlgenerate.8"
+
+cn5k6k_help="opatop_group_bw.hlp opatop_group_config.hlp opatop_group_ctg.hlp
+	opatop_group_focus.hlp opatop_group_info_sel.hlp opatop_img_config.hlp
+	opatop_pm_config.hlp opatop_port_stats.hlp opatop_summary.hlp opatop_vf_bw.hlp
+	opatop_vf_info_sel.hlp opatop_vf_config.hlp"
+
+cn5k6k_samples="linksum_swd06.csv linksum_swd24.csv detailed_topology.xlsx minimal_topology.xlsx
+	opagentopology opatopology_FIs.txt opatopology_links.txt opatopology_SMs.txt opatopology_SWs.txt
+	README.topology README.xlat_topology filterFile.txt triggerFile.txt
+	opamon.conf-sample opamon.si.conf-sample"
+
+opa100_samples="hostverify.sh allhosts-sample chassis-sample esm_chassis-sample hosts-sample
+	switches-sample ports-sample mac_to_dhcp opafastfabric.conf-sample
+	opa_ca_openssl.cnf-sample opa_comp_openssl.cnf-sample"
+
+opa100_tools_opt="setup_self_ssh usemem opaipcalc stream"
+
+opa100_sbin="opaallanalysis opacabletest opacaptureall opachassisadmin opachassisanalysis
+	opacheckload opacmdall opadisablehosts opadisableports opadownloadall opaenableports
+	opaesmanalysis opaexpandfile opaextractbadlinks opaextracterror opaextractlink
+	opaextractmissinglinks opaextractperf opaextractperf2 opaextractstat opaextractstat2
+	opafastfabric opafindgood opafirmware opagenchassis opagenesmchassis opagenswitches
+	opahostadmin opaledports opamergeperf2 opapingall
+	opascpall opasetupssh opashowallports opasorthosts opaswdisableall opaswenableall
+	opaswitchadmin opauploadall opaverifyhosts opaxmlfilter opaxmlindent"
+
+opa100_fm_tools="config_generate config_convert"
+
+opa100_mans_1="opaautostartconfig.1 opaconfig.1"
+
+opa100_mans_8="opaallanalysis.8 opacabletest.8 opacaptureall.8 opachassisadmin.8
+	opachassisanalysis.8 opacheckload.8 opacmdall.8 opadisablehosts.8 opadisableports.8
+	opadownloadall.8 opaenableports.8 opaesmanalysis.8 opaexpandfile.8 opaextractbadlinks.8
+	opaextracterror.8 opaextractlink.8 opaextractmissinglinks.8 opaextractperf.8
+	opaextractperf2.8 opaextractstat.8 opaextractstat2.8 opafastfabric.8 opafindgood.8
+	opafirmware.8 opagenchassis.8 opagenesmchassis.8 opagenswitches.8
+	opahostadmin.8 opaledports.8 opamergeperf2.8
+	opapingall.8 opascpall.8 opasetupssh.8 opashowallports.8 opasorthosts.8
+	opaswdisableall.8 opaswenableall.8 opaswitchadmin.8 opauploadall.8 opaverifyhosts.8
+	opaxmlfilter.8 opaxmlindent.8"
+
