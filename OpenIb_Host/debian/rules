@@ -27,7 +27,9 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-export RELEASE_TAG := $(shell dpkg-parsechangelog -Sversion)
+export BUILD_CONFIG ?= release
+export OPA_FEATURE_SET ?= opa12
+export RELEASE_TAG := $(shell dpkg-parsechangelog -Sversion | tr ".-" "__")
 
 DESTDIR := debian/tmp
 
@@ -38,17 +40,7 @@ override_dh_auto_clean:
 	rm -rf $(DESTDIR)
 
 override_dh_auto_build:
-	# WA for PR139393
-	cd $(TL_DIR)/OpenIb_Host; \
-	export RELEASE_TAG=${RELEASE_TAG}; \
-	./debpremake.sh; \
-	cd $(TL_DIR)/OpenIb_Host; \
-	./ff_build.sh $(CURDIR) $(BUILD_ARGS) -r -C
+	unset LDFLAGS; cd OpenIb_Host && env -u MAKEFLAGS ./ff_build.sh $(CURDIR) $(BUILD_ARGS)
 
 override_dh_auto_install:
-	export BUILDDIR=$(CURDIR); \
-	export DESTDIR=$(CURDIR)/$(DESTDIR); \
-	export LIBDIR=/usr/lib; \
-	cd $(TL_DIR); \
-	OpenIb_Host/ff_install.sh
-
+	BUILDDIR=$(CURDIR) DESTDIR=$(CURDIR)/$(DESTDIR) LIBDIR=/usr/lib DSAP_LIBDIR=/usr/lib ./OpenIb_Host/ff_install.sh
