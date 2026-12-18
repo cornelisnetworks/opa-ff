@@ -5,7 +5,8 @@ Priority: optional
 Standards-Version: 3.9.8
 Build-Depends: debhelper (>= 10), libexpat-dev,
  bash (>= 3), libibverbs-dev, uuid-dev,
- libibmad-dev, libibumad-dev, ibacm, libncurses5-dev, texinfo
+ libibmad-dev, libibumad-dev, ibacm, libncurses-dev, texinfo,
+ g++, libssl-dev, zlib1g-dev, tcl-dev, pkg-config, libjson-c-dev
 
 Package: opa-commands-cn5k6k
 Architecture: linux-any

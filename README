@@ -8,8 +8,9 @@ OPA tools and Fast Fabric
   3. tar czf $HOME/rpmbuild/SOURCES/opa.tgz --exclude-vcs .
   4. rpmbuild -ba ./opa-ff.spec
 
-  This will build the opa-basic-tools, opa-fastfabric, and opa-address-resolution
-  RPMs in $HOME/rpmbuild/RPMS/(architecture)/
+  This will build the opa-commands-cn5k6k, opa-commands-opa100,
+  opa-address-resolution, opa-libopamgt, and opa-libopamgt-devel RPMs
+  in $HOME/rpmbuild/RPMS/(architecture)/
 
   This will also create a opa-debuginfo RPM, which by default contains basic symbol
   information - see below on how to build with full debugging information.
@@ -19,3 +20,9 @@ OPA tools and Fast Fabric
   export BUILD_CONFIG=debug
 
   prior to the aforementioned build procedure.
+
+* Building Debian / Ubuntu Packages:
+
+  1. cp -r OpenIb_Host/debian debian
+  2. dpkg-buildpackage -us -uc -b
+  3. rm -rf debian
